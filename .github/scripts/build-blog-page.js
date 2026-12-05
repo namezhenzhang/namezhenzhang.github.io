@@ -33,12 +33,12 @@ function generateNavigation(personal, activePage) {
     'Bio': 'index.html',
     'Publications': 'publications.html', 
     'Blog': 'blog.html',
-    'CV(PDF)': personal.cv_link
+    'CV': 'cv.html'
   };
   
   const navItems = Object.entries(navLinks).map(([name, url]) => {
     const isActive = activePage === name ? 'active' : '';
-    const target = name === 'CV(PDF)' ? 'target="_blank"' : '';
+    const target = '';
     return `<a href="${url}" class="nav-link ${isActive}" ${target}>${name}</a>`;
   });
   

@@ -14,6 +14,7 @@ const path = require('path');
 const CONFIG_FILE = path.join(__dirname, '../../config.json');
 const INDEX_OUTPUT = path.join(__dirname, '../../index.html');
 const PUBLICATIONS_OUTPUT = path.join(__dirname, '../../publications.html');
+const CV_OUTPUT = path.join(__dirname, '../../cv.html');
 
 function loadConfig() {
   console.log('Loading configuration from config.json...');
@@ -79,12 +80,12 @@ function generateNavigation(personal, activePage) {
     'Bio': 'index.html',
     'Publications': 'publications.html', 
     'Blog': 'blog.html',
-    'CV(PDF)': personal.cv_link
+    'CV': 'cv.html'
   };
   
   const navItems = Object.entries(navLinks).map(([name, url]) => {
     const isActive = activePage === name ? 'active' : '';
-    const target = name === 'CV(PDF)' ? 'target="_blank"' : '';
+    const target = '';
     return `<a href="${url}" class="nav-link ${isActive}" ${target}>${name}</a>`;
   });
   
@@ -539,13 +540,6 @@ function generateIndexPage(config) {
                 <h2 class="section-title">Recent News</h2>
                 
                 <div class="news-container">
-                    <div class="news-sidebar">
-                        <button class="filter-btn active" data-filter="all">All</button>
-                        <button class="filter-btn" data-filter="papers">📄 Papers</button>
-                        <button class="filter-btn" data-filter="career">💼 Career</button>
-                        <button class="filter-btn" data-filter="projects">🚀 Projects</button>
-                    </div>
-                    
                     <div class="news-list">
                         ${newsHtml}
                     </div>
@@ -846,6 +840,71 @@ function generatePublicationsPage(config) {
 </html>`;
 }
 
+function generateCVPage(config) {
+  const { personal } = config;
+  const pdf = personal.cv_link;
+  const base = config.seo?.website_url || '#';
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV - ${personal.name}${personal.aka ? ` (${personal.aka})` : ''}</title>
+    <meta name="description" content="CV of ${personal.name} at ${personal.affiliation}">
+    <meta name="author" content="${personal.name}">
+    <meta property="og:title" content="CV - ${personal.name}">
+    <meta property="og:url" content="${base}/cv.html">
+    <meta property="og:image" content="${base}/${personal.profile_image}">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="shortcut icon" href="favicon.ico">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .cv-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 16px; }
+        .cv-section { padding-top:24px !important; }
+        .cv-actions { display:flex; gap:10px; flex-wrap:wrap; }
+        .cv-btn { display:inline-flex; align-items:center; gap:8px; padding:9px 18px; border-radius:8px; font-weight:600; font-size:15px; text-decoration:none; border:1px solid #2563eb; transition:opacity .15s; }
+        .cv-btn:hover { opacity:.85; }
+        .cv-btn.primary { background:#2563eb; color:#fff; }
+        .cv-btn.secondary { background:transparent; color:#2563eb; }
+        .cv-viewer { width:100%; height:calc(100vh - 200px); min-height:600px; border:1px solid var(--color-border, #e5e7eb); border-radius:8px; background:#f5f5f5; display:block; }
+        .cv-fallback { padding:24px; text-align:center; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <nav class="nav">
+            <div class="nav-container">
+                ${generateNavigation(personal, 'CV')}
+            </div>
+        </nav>
+    </header>
+    <main class="main">
+        <section class="section cv-section">
+            <div class="container">
+                <div class="cv-toolbar">
+                    <div class="cv-actions">
+                        <a class="cv-btn primary" href="${pdf}" download="${personal.name.replace(/\s+/g, '_')}_CV.pdf"><i class="fas fa-download"></i> Download PDF</a>
+                        <a class="cv-btn secondary" href="${pdf}" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> Open in new tab</a>
+                    </div>
+                </div>
+                <object class="cv-viewer" data="${pdf}#navpanes=0&view=FitH" type="application/pdf">
+                    <iframe class="cv-viewer" src="${pdf}#navpanes=0&view=FitH" title="CV"></iframe>
+                </object>
+            </div>
+        </section>
+    </main>
+    ${generateFooter(config, personal, config._template_info || null)}
+    ${generateCommonScripts()}
+</body>
+</html>`;
+}
+
 function buildWebsite() {
   console.log('🚀 Building website from config.json...');
   
@@ -862,6 +921,9 @@ function buildWebsite() {
     const publicationsHtml = generatePublicationsPage(config);
     fs.writeFileSync(PUBLICATIONS_OUTPUT, publicationsHtml);
     console.log('✓ publications.html generated successfully');
+
+    fs.writeFileSync(CV_OUTPUT, generateCVPage(config));
+    console.log('✓ cv.html generated successfully');
     
     console.log('\n🎉 Website generation completed!');
     console.log('\n💡 Files updated:');

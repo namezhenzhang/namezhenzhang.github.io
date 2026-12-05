@@ -611,39 +611,71 @@
   },
   {
     "@type": "ScholarlyArticle",
-    "name": "Group-Evolving Agents: Open-Ended Self-Improvement via Experience Sharing",
+    "name": "CM2: Reinforcement Learning with Checklist Rewards for Multi-Turn and Multi-Step Agentic Tool Use",
     "author": [
-      {
-        "@type": "Person",
-        "name": "Zhaotian Weng"
-      },
-      {
-        "@type": "Person",
-        "name": "Antonis Antoniades"
-      },
-      {
-        "@type": "Person",
-        "name": "Deepak Nathani"
-      },
       {
         "@type": "Person",
         "name": "Zhen Zhang"
       },
       {
         "@type": "Person",
-        "name": "Xiao Pu"
+        "name": "Kaiqiang Song"
+      },
+      {
+        "@type": "Person",
+        "name": "Xun Wang"
+      },
+      {
+        "@type": "Person",
+        "name": "Yebowen Hu"
+      },
+      {
+        "@type": "Person",
+        "name": "Weixiang Yan"
+      },
+      {
+        "@type": "Person",
+        "name": "Chenyang Zhao"
+      },
+      {
+        "@type": "Person",
+        "name": "Henry Peng Zou"
+      },
+      {
+        "@type": "Person",
+        "name": "Haoyun Deng"
+      },
+      {
+        "@type": "Person",
+        "name": "Sathish Reddy Indurthi"
+      },
+      {
+        "@type": "Person",
+        "name": "Shujian Liu"
+      },
+      {
+        "@type": "Person",
+        "name": "Simin Ma"
+      },
+      {
+        "@type": "Person",
+        "name": "Xiaoyang Wang"
       },
       {
         "@type": "Person",
         "name": "Xin Eric Wang"
+      },
+      {
+        "@type": "Person",
+        "name": "Song Wang"
       }
     ],
     "datePublished": "2026-01-01",
     "publisher": {
       "@type": "Organization",
-      "name": "COLM'26"
+      "name": "NeurIPS'26"
     },
-    "url": "https://arxiv.org/abs/2602.04837"
+    "url": "https://arxiv.org/abs/2602.12268"
   }
 ]
 </script>
@@ -670,7 +702,7 @@
                 <a href="index.html" class="nav-link active" >Bio</a>
                 <a href="publications.html" class="nav-link " >Publications</a>
                 <a href="blog.html" class="nav-link " >Blog</a>
-                <a href="files/cv.pdf" class="nav-link " target="_blank">CV(PDF)</a>
+                <a href="cv.html" class="nav-link " >CV</a>
             </div>
         </nav>
     </header>
@@ -692,9 +724,9 @@
                         <p class="hero-affiliation">UC, Santa Barbara</p>
                         
                         <div class="hero-description">
-                            <p>I am a Fourth year Ph.D. student in the Department of Computer Science at UC Santa Barbara, fortunate to be advised by Professor <a href="https://eric-xw.github.io/" class="link">Xin Eric Wang</a>.</p>
+                            <p>I am a fourth-year Ph.D. student in the Department of Computer Science at UC Santa Barbara, fortunate to be advised by Professor <a href="https://eric-xw.github.io/" class="link">Xin Eric Wang</a>.</p>
                             <p>Previously, I was a member of THUNLP supervised by Professor <a href="https://nlp.csai.tsinghua.edu.cn/~lzy/" class="link">Zhiyuan Liu</a>. In the summer of 2022, I conducted research under Professor <a href="https://eric-xw.github.io/" class="link">Xin Eric Wang</a> at UCSC.</p>
-                            <p>My research focuses on <em class="research-keywords">LLM, Agent, Reasoning, RL and Efficiency</em>.</p>
+                            <p>My research focuses on <em class="research-keywords">post-training, RL scaling, continual learning, and self-improving agents</em>.</p>
                         </div>
                         
                         <div class="hero-links">
@@ -726,15 +758,20 @@
                 <h2 class="section-title">Recent News</h2>
                 
                 <div class="news-container">
-                    <div class="news-sidebar">
-                        <button class="filter-btn active" data-filter="all">All</button>
-                        <button class="filter-btn" data-filter="papers">📄 Papers</button>
-                        <button class="filter-btn" data-filter="career">💼 Career</button>
-                        <button class="filter-btn" data-filter="projects">🚀 Projects</button>
-                    </div>
-                    
                     <div class="news-list">
                         
+            <div class="news-item" data-category="publications">
+                <span class="news-date">2026-11</span>
+                <span class="news-content">Released <a href="https://arxiv.org/abs/2611.27376" class="link">CSPD</a>, toward continual post-training. <a href="https://x.com/zhenzhangzz/status/2123215871434964998" class="link">1.4M+ views on X</a>!</span>
+            </div>
+            <div class="news-item" data-category="publications">
+                <span class="news-date">2026-09</span>
+                <span class="news-content"><a href="https://arxiv.org/abs/2602.12268" class="link">CM2</a> was accepted to NeurIPS 2026!</span>
+            </div>
+            <div class="news-item" data-category="publications">
+                <span class="news-date">2026-09</span>
+                <span class="news-content"><a href="https://arxiv.org/abs/2505.15778" class="link">Soft Thinking</a> received the Outstanding Publication of the Year award from UCSB Computer Science!</span>
+            </div>
             <div class="news-item" data-category="publications">
                 <span class="news-date">2026-07</span>
                 <span class="news-content"><a href="https://length-value-model.github.io/" class="link">Length Value Model</a> and <a href="https://group-evolving-agents.github.io/" class="link">Group-Evolving Agents</a> were accepted to COLM 2026!</span>
@@ -760,6 +797,14 @@
                 <div class="publications-list">
                     
             <div class="publication-item">
+                <img src="teaser/cspd.png" alt="Composable Soft-Prompt Distillation of RL Experts: Toward Continual Post-Training" class="publication-image teaser" onerror="this.src='images/default-paper.png'">
+                <div class="publication-content">
+                    <p class="publication-title"><span class="publication-venue-preprint">arXiv</span> Composable Soft-Prompt Distillation of RL Experts: Toward Continual Post-Training</p>
+                    <p class="publication-authors"><span class="author-highlight">Zhen Zhang</span>, Changyi Yang, Xuehai He, Chengzhi Liu, Yutong Yin, Ziyue Liu, Zhuoran Yin, Yangmin Li, Zhihan Liu, Jisen Li, Mingyu Jin, Chuhan Li, Zhaotian Weng, Ruoyu He, Wenyao Gao, Jiaxin Deng, Chenwei Wu, Hui Shen, Wenhao Chai, Chenyang Zhao, Zhuofan Ying, Kieran Liu, Andrew Chen, Pony Ma, Zhaoran Wang, Alkesh Patel, Zhe Gan, Xin Eric Wang</p>
+                    <p class="publication-links"><i class="ai ai-arxiv"></i> <a href="https://arxiv.org/abs/2611.27376" target="_blank">Paper</a> / <i class="fab fa-github"></i> <a href="https://github.com/UCSB-AI/CSPD" target="_blank">Code</a> / <i class="hf-icon"></i> <a href="https://huggingface.co/datasets/ucsbai/cspd" target="_blank">HuggingFace</a> / <i class="fab fa-x-twitter"></i> <a href="https://x.com/zhenzhangzz/status/2123215871434964998" target="_blank">X</a></p>
+                </div>
+            </div>
+            <div class="publication-item">
                 <img src="teaser/length_value_model.png" alt="Length Value Model: Scalable Value Pretraining for Token-Level Length Modeling" class="publication-image teaser" onerror="this.src='images/default-paper.png'">
                 <div class="publication-content">
                     <p class="publication-title"><span class="publication-venue">COLM'26</span> Length Value Model: Scalable Value Pretraining for Token-Level Length Modeling</p>
@@ -770,7 +815,7 @@
             <div class="publication-item">
                 <img src="teaser/cm2.png" alt="CM2: Reinforcement Learning with Checklist Rewards for Multi-Turn and Multi-Step Agentic Tool Use" class="publication-image teaser" onerror="this.src='images/default-paper.png'">
                 <div class="publication-content">
-                    <p class="publication-title"><span class="publication-venue-preprint">arXiv</span> CM2: Reinforcement Learning with Checklist Rewards for Multi-Turn and Multi-Step Agentic Tool Use</p>
+                    <p class="publication-title"><span class="publication-venue">NeurIPS'26</span> CM2: Reinforcement Learning with Checklist Rewards for Multi-Turn and Multi-Step Agentic Tool Use</p>
                     <p class="publication-authors"><span class="author-highlight">Zhen Zhang</span>, Kaiqiang Song, Xun Wang, Yebowen Hu, Weixiang Yan, Chenyang Zhao, Henry Peng Zou, Haoyun Deng, Sathish Reddy Indurthi, Shujian Liu, Simin Ma, Xiaoyang Wang, Xin Eric Wang, Song Wang</p>
                     <p class="publication-links"><i class="ai ai-arxiv"></i> <a href="https://arxiv.org/abs/2602.12268" target="_blank">Paper</a> / <i class="fab fa-github"></i> <a href="https://github.com/namezhenzhang/CM2-RLCR-Tool-Agent" target="_blank">Code</a> / <i class="hf-icon"></i> <a href="https://huggingface.co/collections/namezz/checklist" target="_blank">HuggingFace</a></p>
                 </div>
@@ -846,12 +891,21 @@
                 <div class="experience-list">
                     
             <div class="experience-item">
+                <img src="intern/mindlab.png" alt="Mind Lab, Continual Learning Team" class="experience-logo">
+                <div class="experience-content">
+                    <p class="experience-position">Research Intern</p>
+                    <p class="experience-company">Mind Lab, Continual Learning Team</p>
+                    <p class="experience-period">Oct 2026 - Now</p>
+                    <p class="experience-description">Parametric memory for LLM continual learning.</p>
+                </div>
+            </div>
+            <div class="experience-item">
                 <img src="intern/bytedance_seed.svg" alt="Bytedance Inc, Seed Team" class="experience-logo">
                 <div class="experience-content">
                     <p class="experience-position">Student Researcher</p>
                     <p class="experience-company">Bytedance Inc, Seed Team</p>
-                    <p class="experience-period">June 2026 - Now</p>
-                    <p class="experience-description">Work on LLM post-training and RL scaling.</p>
+                    <p class="experience-period">June 2026 - Sept 2026</p>
+                    <p class="experience-description">RL Scaling team. Value pretraining for PPO, token-efficient reasoning, and stable large-scale RL.</p>
                 </div>
             </div>
             <div class="experience-item">
@@ -1040,7 +1094,7 @@
         
         // Set last updated time (when GitHub Actions built the site)
         function setLastUpdated() {
-            const buildDate = '2026-08-06';
+            const buildDate = '2026-12-05';
             const date = new Date(buildDate + 'T12:00:00'); // Add noon time to avoid timezone issues
             const formatted = date.toLocaleDateString('en-US', { 
                 year: 'numeric', 

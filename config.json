@@ -27,9 +27,9 @@
     "profile_image": "images/profile.jpg",
     "cv_link": "files/cv.pdf",
     "bio": [
-      "I am a Fourth year Ph.D. student in the Department of Computer Science at UC Santa Barbara, fortunate to be advised by Professor <a href=\"https://eric-xw.github.io/\" class=\"link\">Xin Eric Wang</a>.",
+      "I am a fourth-year Ph.D. student in the Department of Computer Science at UC Santa Barbara, fortunate to be advised by Professor <a href=\"https://eric-xw.github.io/\" class=\"link\">Xin Eric Wang</a>.",
       "Previously, I was a member of THUNLP supervised by Professor <a href=\"https://nlp.csai.tsinghua.edu.cn/~lzy/\" class=\"link\">Zhiyuan Liu</a>. In the summer of 2022, I conducted research under Professor <a href=\"https://eric-xw.github.io/\" class=\"link\">Xin Eric Wang</a> at UCSC.",
-      "My research focuses on <em class=\"research-keywords\">LLM, Agent, Reasoning, RL and Efficiency</em>."
+      "My research focuses on <em class=\"research-keywords\">post-training, RL scaling, continual learning, and self-improving agents</em>."
     ],
     "links": [
       {
@@ -65,12 +65,26 @@
     ]
   },
   "research": {
-    "description": "Currently, my research focuses on <strong>LLM, Reasoning, Agent, RL and Efficiency</strong>.",
-    "stats": [
-    ],
-    "max_featured_publications": 9
+    "description": "Currently, my research focuses on <strong>Post-Training, RL Scaling, Continual Learning and Self-Improving Agents</strong>.",
+    "stats": [],
+    "max_featured_publications": 10
   },
   "news": [
+    {
+      "date": "2026-11",
+      "content": "Released <a href=\"https://arxiv.org/abs/2611.27376\" class=\"link\">CSPD</a>, toward continual post-training. <a href=\"https://x.com/zhenzhangzz/status/2123215871434964998\" class=\"link\">1.4M+ views on X</a>!",
+      "category": "publications"
+    },
+    {
+      "date": "2026-09",
+      "content": "<a href=\"https://arxiv.org/abs/2602.12268\" class=\"link\">CM2</a> was accepted to NeurIPS 2026!",
+      "category": "publications"
+    },
+    {
+      "date": "2026-09",
+      "content": "<a href=\"https://arxiv.org/abs/2505.15778\" class=\"link\">Soft Thinking</a> received the Outstanding Publication of the Year award from UCSB Computer Science!",
+      "category": "publications"
+    },
     {
       "date": "2026-07",
       "content": "<a href=\"https://length-value-model.github.io/\" class=\"link\">Length Value Model</a> and <a href=\"https://group-evolving-agents.github.io/\" class=\"link\">Group-Evolving Agents</a> were accepted to COLM 2026!",
@@ -90,8 +104,85 @@
   "publications": {
     "2026": [
       {
+        "title": "Composable Soft-Prompt Distillation of RL Experts: Toward Continual Post-Training",
+        "authors": [
+          "Zhen Zhang",
+          "Changyi Yang",
+          "Xuehai He",
+          "Chengzhi Liu",
+          "Yutong Yin",
+          "Ziyue Liu",
+          "Zhuoran Yin",
+          "Yangmin Li",
+          "Zhihan Liu",
+          "Jisen Li",
+          "Mingyu Jin",
+          "Chuhan Li",
+          "Zhaotian Weng",
+          "Ruoyu He",
+          "Wenyao Gao",
+          "Jiaxin Deng",
+          "Chenwei Wu",
+          "Hui Shen",
+          "Wenhao Chai",
+          "Chenyang Zhao",
+          "Zhuofan Ying",
+          "Kieran Liu",
+          "Andrew Chen",
+          "Pony Ma",
+          "Zhaoran Wang",
+          "Alkesh Patel",
+          "Zhe Gan",
+          "Xin Eric Wang"
+        ],
+        "venue": "arXiv",
+        "venue_type": "preprint",
+        "image": "teaser/cspd.png",
+        "is_oral": false,
+        "featured": true,
+        "links": [
+          {
+            "name": "Paper",
+            "url": "https://arxiv.org/abs/2611.27376",
+            "icon": "ai ai-arxiv"
+          },
+          {
+            "name": "Code",
+            "url": "https://github.com/UCSB-AI/CSPD",
+            "icon": "fab fa-github"
+          },
+          {
+            "name": "HuggingFace",
+            "url": "https://huggingface.co/datasets/ucsbai/cspd",
+            "icon": "hf-icon"
+          },
+          {
+            "name": "X",
+            "url": "https://x.com/zhenzhangzz/status/2123215871434964998",
+            "icon": "fab fa-x-twitter"
+          }
+        ],
+        "_scholar_citations": 0,
+        "_scholar_last_updated": "2026-12-05"
+      },
+      {
         "title": "Length Value Model: Scalable Value Pretraining for Token-Level Length Modeling",
-        "authors": ["Zhen Zhang", "Changyi Yang", "Zijie Xia", "Zhen Yang", "Chengzhi Liu", "Zhaotian Weng", "Yepeng Liu", "Haobo Chen", "Jin Pan", "Chenyang Zhao", "Yuheng Bu", "Alkesh Patel", "Zhe Gan", "Xin Eric Wang"],
+        "authors": [
+          "Zhen Zhang",
+          "Changyi Yang",
+          "Zijie Xia",
+          "Zhen Yang",
+          "Chengzhi Liu",
+          "Zhaotian Weng",
+          "Yepeng Liu",
+          "Haobo Chen",
+          "Jin Pan",
+          "Chenyang Zhao",
+          "Yuheng Bu",
+          "Alkesh Patel",
+          "Zhe Gan",
+          "Xin Eric Wang"
+        ],
         "venue": "COLM'26",
         "venue_type": "conference",
         "image": "teaser/length_value_model.png",
@@ -124,7 +215,27 @@
       },
       {
         "title": "MathGen: Revealing the Illusion of Mathematical Competence through Text-to-Image Generation",
-        "authors": ["Ruiyao Liu", "Hui Shen", "Ping Zhang", "Yunta Hsieh", "Yifan Zhang", "Jing Xu", "Sicheng Chen", "Junchen Li", "Jiawei Lu", "Jianing Ma", "Jiaqi Mo", "Qi Han", "Zhen Zhang", "Zhongwei Wan", "Jing Xiong", "Xin Wang", "Ziyuan Liu", "Hangrui Cao", "Ngai Wong"],
+        "authors": [
+          "Ruiyao Liu",
+          "Hui Shen",
+          "Ping Zhang",
+          "Yunta Hsieh",
+          "Yifan Zhang",
+          "Jing Xu",
+          "Sicheng Chen",
+          "Junchen Li",
+          "Jiawei Lu",
+          "Jianing Ma",
+          "Jiaqi Mo",
+          "Qi Han",
+          "Zhen Zhang",
+          "Zhongwei Wan",
+          "Jing Xiong",
+          "Xin Wang",
+          "Ziyuan Liu",
+          "Hangrui Cao",
+          "Ngai Wong"
+        ],
         "venue": "arXiv",
         "venue_type": "preprint",
         "image": "teaser/mathgen.png",
@@ -142,9 +253,24 @@
       },
       {
         "title": "CM2: Reinforcement Learning with Checklist Rewards for Multi-Turn and Multi-Step Agentic Tool Use",
-        "authors": ["Zhen Zhang", "Kaiqiang Song", "Xun Wang", "Yebowen Hu", "Weixiang Yan", "Chenyang Zhao", "Henry Peng Zou", "Haoyun Deng", "Sathish Reddy Indurthi", "Shujian Liu", "Simin Ma", "Xiaoyang Wang", "Xin Eric Wang", "Song Wang"],
-        "venue": "arXiv",
-        "venue_type": "preprint",
+        "authors": [
+          "Zhen Zhang",
+          "Kaiqiang Song",
+          "Xun Wang",
+          "Yebowen Hu",
+          "Weixiang Yan",
+          "Chenyang Zhao",
+          "Henry Peng Zou",
+          "Haoyun Deng",
+          "Sathish Reddy Indurthi",
+          "Shujian Liu",
+          "Simin Ma",
+          "Xiaoyang Wang",
+          "Xin Eric Wang",
+          "Song Wang"
+        ],
+        "venue": "NeurIPS'26",
+        "venue_type": "conference",
         "image": "teaser/cm2.png",
         "is_oral": false,
         "featured": true,
@@ -170,7 +296,14 @@
       },
       {
         "title": "Group-Evolving Agents: Open-Ended Self-Improvement via Experience Sharing",
-        "authors": ["Zhaotian Weng", "Antonis Antoniades", "Deepak Nathani", "Zhen Zhang", "Xiao Pu", "Xin Eric Wang"],
+        "authors": [
+          "Zhaotian Weng",
+          "Antonis Antoniades",
+          "Deepak Nathani",
+          "Zhen Zhang",
+          "Xiao Pu",
+          "Xin Eric Wang"
+        ],
         "venue": "COLM'26",
         "venue_type": "conference",
         "image": "teaser/group_evolve_agent.png",
@@ -198,7 +331,22 @@
       },
       {
         "title": "MMFormalizer: Multimodal Autoformalization in the Wild",
-        "authors": ["Jing Xiong", "Qi Han", "Yunta Hsieh", "Hui Shen", "Huajian Xin", "Chaofan Tao", "Chenyang Zhao", "Hengyuan Zhang", "Taiqiang Wu", "Zhen Zhang", "Haochen Wang", "Zhongwei Wan", "Lingpeng Kong", "Ngai Wong"],
+        "authors": [
+          "Jing Xiong",
+          "Qi Han",
+          "Yunta Hsieh",
+          "Hui Shen",
+          "Huajian Xin",
+          "Chaofan Tao",
+          "Chenyang Zhao",
+          "Hengyuan Zhang",
+          "Taiqiang Wu",
+          "Zhen Zhang",
+          "Haochen Wang",
+          "Zhongwei Wan",
+          "Lingpeng Kong",
+          "Ngai Wong"
+        ],
         "venue": "arXiv",
         "venue_type": "preprint",
         "image": "teaser/mmformalizer.png",
@@ -228,7 +376,16 @@
     "2025": [
       {
         "title": "Presenting a Paper is an Art: Self-Improvement Aesthetic Agents for Academic Presentations",
-        "authors": ["Chengzhi Liu", "Yuzhe Yang", "Kaiwen Zhou", "Zhen Zhang", "Yue Fan", "Yanan Xie", "Peng Qi", "Xin Eric Wang"],
+        "authors": [
+          "Chengzhi Liu",
+          "Yuzhe Yang",
+          "Kaiwen Zhou",
+          "Zhen Zhang",
+          "Yue Fan",
+          "Yanan Xie",
+          "Peng Qi",
+          "Xin Eric Wang"
+        ],
         "venue": "arXiv",
         "venue_type": "preprint",
         "image": "teaser/presenting_paper.png",
@@ -261,7 +418,15 @@
       },
       {
         "title": "MAZO: Masked Zeroth-Order Optimization for Multi-Task Fine-Tuning of Large Language Models",
-        "authors": ["Zhen Zhang", "Yifan Yang", "Kai Zhen", "Nathan Susanj", "Athanasios Mouchtaris", "Siegfried Kunzmann", "Zheng Zhang"],
+        "authors": [
+          "Zhen Zhang",
+          "Yifan Yang",
+          "Kai Zhen",
+          "Nathan Susanj",
+          "Athanasios Mouchtaris",
+          "Siegfried Kunzmann",
+          "Zheng Zhang"
+        ],
         "venue": "EMNLP'25",
         "venue_type": "conference",
         "image": "teaser/mazo.png",
@@ -279,7 +444,14 @@
       },
       {
         "title": "SharpZO: Hybrid Sharpness-Aware Vision Language Model Prompt Tuning via Forward-Only Passes",
-        "authors": ["Yifan Yang", "Zhen Zhang", "Rupak Vignesh Swaminathan", "Jing Liu", "Nathan Susanj", "Zheng Zhang"],
+        "authors": [
+          "Yifan Yang",
+          "Zhen Zhang",
+          "Rupak Vignesh Swaminathan",
+          "Jing Liu",
+          "Nathan Susanj",
+          "Zheng Zhang"
+        ],
         "venue": "NeurIPS'25",
         "venue_type": "conference",
         "image": "teaser/sharpzo.png",
@@ -307,7 +479,16 @@
       },
       {
         "title": "Soft Thinking: Unlocking the Reasoning Potential of LLMs in Continuous Concept Space",
-        "authors": ["Zhen Zhang", "Xuehai He", "Weixiang Yan", "Ao Shen", "Chenyang Zhao", "Shuohang Wang", "Yelong Shen", "Xin Eric Wang"],
+        "authors": [
+          "Zhen Zhang",
+          "Xuehai He",
+          "Weixiang Yan",
+          "Ao Shen",
+          "Chenyang Zhao",
+          "Shuohang Wang",
+          "Yelong Shen",
+          "Xin Eric Wang"
+        ],
         "venue": "NeurIPS'25",
         "venue_type": "conference",
         "image": "teaser/softthinking.png",
@@ -335,7 +516,12 @@
       },
       {
         "title": "APEX: Empowering LLMs with Physics-Based Task Planning for Real-time Insight",
-        "authors": ["Wanjing Huang", "Weixiang Yan", "Zhen Zhang", "Ambuj Singh"],
+        "authors": [
+          "Wanjing Huang",
+          "Weixiang Yan",
+          "Zhen Zhang",
+          "Ambuj Singh"
+        ],
         "venue": "arXiv",
         "venue_type": "preprint",
         "image": "teaser/apex.png",
@@ -360,7 +546,51 @@
     "2024": [
       {
         "title": "Tool Learning with Foundation Models",
-        "authors": ["Yujia Qin", "Shengding Hu", "Yankai Lin", "Weize Chen", "Ning Ding", "Ganqu Cui", "Zheni Zeng", "Xuanhe Zhou", "Yufei Huang", "Chaojun Xiao", "Chi Han", "Yi Ren Fung", "Yusheng Su", "Huadong Wang", "Cheng Qian", "Runchu Tian", "Kunlun Zhu", "Shihao Liang", "Xingyu Shen", "Bokai Xu", "Zhen Zhang", "Yining Ye", "Bowen Li", "Ziwei Tang", "Jing Yi", "Yuzhang Zhu", "Zhenning Dai", "Lan Yan", "Xin Cong", "Yaxi Lu", "Weilin Zhao", "Yuxiang Huang", "Junxi Yan", "Xu Han", "Xian Sun", "Dahai Li", "Jason Phang", "Cheng Yang", "Tongshuang Wu", "Heng Ji", "Guoliang Li", "Zhiyuan Liu", "Maosong Sun"],
+        "authors": [
+          "Yujia Qin",
+          "Shengding Hu",
+          "Yankai Lin",
+          "Weize Chen",
+          "Ning Ding",
+          "Ganqu Cui",
+          "Zheni Zeng",
+          "Xuanhe Zhou",
+          "Yufei Huang",
+          "Chaojun Xiao",
+          "Chi Han",
+          "Yi Ren Fung",
+          "Yusheng Su",
+          "Huadong Wang",
+          "Cheng Qian",
+          "Runchu Tian",
+          "Kunlun Zhu",
+          "Shihao Liang",
+          "Xingyu Shen",
+          "Bokai Xu",
+          "Zhen Zhang",
+          "Yining Ye",
+          "Bowen Li",
+          "Ziwei Tang",
+          "Jing Yi",
+          "Yuzhang Zhu",
+          "Zhenning Dai",
+          "Lan Yan",
+          "Xin Cong",
+          "Yaxi Lu",
+          "Weilin Zhao",
+          "Yuxiang Huang",
+          "Junxi Yan",
+          "Xu Han",
+          "Xian Sun",
+          "Dahai Li",
+          "Jason Phang",
+          "Cheng Yang",
+          "Tongshuang Wu",
+          "Heng Ji",
+          "Guoliang Li",
+          "Zhiyuan Liu",
+          "Maosong Sun"
+        ],
         "venue": "ACM CSUR'24",
         "venue_type": "journal",
         "image": "teaser/tool_learning.png",
@@ -383,7 +613,18 @@
       },
       {
         "title": "Advancing the Robustness of Large Language Models through Self-Denoised Smoothing",
-        "authors": ["Jiabao Ji*", "Bairu Hou*", "Zhen Zhang*", "Guanhua Zhang*", "Wenqi Fan", "Qing Li", "Yang Zhang", "Gaowen Liu", "Sijia Liu", "Shiyu Chang"],
+        "authors": [
+          "Jiabao Ji*",
+          "Bairu Hou*",
+          "Zhen Zhang*",
+          "Guanhua Zhang*",
+          "Wenqi Fan",
+          "Qing Li",
+          "Yang Zhang",
+          "Gaowen Liu",
+          "Sijia Liu",
+          "Shiyu Chang"
+        ],
         "venue": "NAACL'24 Short",
         "venue_type": "conference",
         "image": "teaser/advancing_the_robustness.png",
@@ -408,7 +649,11 @@
     "2023": [
       {
         "title": "Parameter-Efficient Cross-Lingual Transfer of Vision and Language Models via Translation-Based Alignment",
-        "authors": ["Zhen Zhang", "Jialu Wang", "Xin Eric Wang"],
+        "authors": [
+          "Zhen Zhang",
+          "Jialu Wang",
+          "Xin Eric Wang"
+        ],
         "venue": "EMNLP'23 Findings",
         "venue_type": "conference",
         "image": "teaser/peft_cross_lingual_vlm.png",
@@ -431,7 +676,15 @@
       },
       {
         "title": "OpenDelta: A Plug-and-Play Library for Parameter-Efficient Adaptation of Pre-Trained Models",
-        "authors": ["Shengding Hu", "Ning Ding", "Weilin Zhao", "Xingtai Lv", "Zhen Zhang", "Zhiyuan Liu", "Maosong Sun"],
+        "authors": [
+          "Shengding Hu",
+          "Ning Ding",
+          "Weilin Zhao",
+          "Xingtai Lv",
+          "Zhen Zhang",
+          "Zhiyuan Liu",
+          "Maosong Sun"
+        ],
         "venue": "ACL'23 Demo",
         "venue_type": "conference",
         "image": "teaser/opendelta.png",
@@ -456,7 +709,15 @@
     "2022": [
       {
         "title": "Sparse Structure Search for Parameter-Efficient Tuning",
-        "authors": ["Shengding Hu*", "Zhen Zhang*", "Ning Ding", "Yadao Wang", "Yasheng Wang", "Zhiyuan Liu", "Maosong Sun"],
+        "authors": [
+          "Shengding Hu*",
+          "Zhen Zhang*",
+          "Ning Ding",
+          "Yadao Wang",
+          "Yasheng Wang",
+          "Zhiyuan Liu",
+          "Maosong Sun"
+        ],
         "venue": "NeurIPS'22",
         "venue_type": "conference",
         "image": "teaser/sparse_structure_search.png",
@@ -476,10 +737,17 @@
   },
   "experience": [
     {
+      "position": "Research Intern",
+      "company": "Mind Lab, Continual Learning Team",
+      "period": "Oct 2026 - Now",
+      "description": "Parametric memory for LLM continual learning.",
+      "logo": "intern/mindlab.png"
+    },
+    {
       "position": "Student Researcher",
       "company": "Bytedance Inc, Seed Team",
-      "period": "June 2026 - Now",
-      "description": "Work on LLM post-training and RL scaling.",
+      "period": "June 2026 - Sept 2026",
+      "description": "RL Scaling team. Value pretraining for PPO, token-efficient reasoning, and stable large-scale RL.",
       "logo": "intern/bytedance_seed.svg"
     },
     {
