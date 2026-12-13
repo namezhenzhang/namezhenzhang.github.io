@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>LoopZero: Teaching Non-Looped Transformers to Loop with Pure RL</title>
+
+  <meta name="description" content="LoopZero teaches a pretrained model to loop with reinforcement learning alone, with no SFT and no distillation. The loop starts switched off, and RL decides how to use it.">
+  <meta name="author" content="Zhen Zhang">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="LoopZero: Teaching Non-Looped Transformers to Loop with Pure RL">
+  <meta property="og:description" content="LoopZero teaches a pretrained model to loop with reinforcement learning alone, with no SFT and no distillation. The loop starts switched off, and RL decides how to use it.">
+  <meta property="og:url" content="https://namezhenzhang.github.io/blog/loopzero/">
+  <meta property="og:image" content="https://namezhenzhang.github.io/blog/loopzero/assets/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@zhenzhangzz">
+  <meta name="twitter:title" content="LoopZero: Teaching Non-Looped Transformers to Loop with Pure RL">
+  <meta name="twitter:description" content="LoopZero teaches a pretrained model to loop with reinforcement learning alone, with no SFT and no distillation. The loop starts switched off, and RL decides how to use it.">
+  <meta name="twitter:image" content="https://namezhenzhang.github.io/blog/loopzero/assets/og-card.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] },
+      chtml: { scale: 0.96 }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-name" href="https://namezhenzhang.github.io/">Zhen Zhang</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="https://namezhenzhang.github.io/index.html">Bio</a>
+      <a href="https://namezhenzhang.github.io/publications.html">Publications</a>
+      <a href="https://namezhenzhang.github.io/blog.html" class="active">Blog</a>
+      <a href="https://namezhenzhang.github.io/cv.html">CV</a>
+    </nav>
+  </div>
+</header>
+
+<header class="hero">
+  <p class="eyebrow"><span>Research note</span><span>Pure RL</span><span>December 2026</span><span>15 min read</span></p>
+  <h1>LoopZero<span class="h1-sub">Teaching non-looped transformers to loop with pure RL</span></h1>
+  <p class="dek">LoopZero teaches a pretrained model to loop with <strong>reinforcement learning alone</strong>. Earlier ways of adding a loop either pretrain it in, or first train it with SFT or distillation. We skip all of that: the loop starts switched off, so the model is exactly what it was, and RL is the only thing that teaches it how to use the loop.</p>
+  <dl class="byline">
+    <div><dt>Author</dt><dd><a href="https://namezhenzhang.github.io">Zhen Zhang</a></dd></div>
+    <div><dt>Affiliation</dt><dd>UC Santa Barbara</dd></div>
+    <div><dt>Code</dt><dd>Coming soon</dd></div>
+    <div><dt>Discuss</dt><dd><a href="#discuss">WeChat group</a></dd></div>
+  </dl>
+</header>
+
+<figure class="hero-fig wide" aria-label="Animated LoopZero forward pass">
+  <div class="canvas canvas--hero">
+    <div class="hero-fig__bar">
+      <div class="seg" role="group" aria-label="Number of loops N">
+        <span class="seg__label">N =</span>
+        <button type="button" data-loop-n="2">2</button>
+        <button type="button" data-loop-n="3">3</button>
+        <button type="button" data-loop-n="4">4</button>
+      </div>
+      <div class="seg" role="group" aria-label="Training state">
+        <button type="button" data-rl="0">RL step 0</button>
+        <button type="button" data-rl="1">After RL</button>
+      </div>
+      <button type="button" class="ghost-btn" id="anim-toggle">Pause</button>
+    </div>
+    <svg id="loop-anim" viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unrolled LoopZero forward pass with N passes over a shared core"></svg>
+  </div>
+  <figcaption>Top: the original model. Bottom: LoopZero, whose core runs $N$ times on the same weights. At RL step 0 every switch is off (gate = 0), so both give the same logits. RL then turns the switches on and the message flows in.</figcaption>
+</figure>
+
+<div class="stats wide">
+  <div class="stat"><div class="stat__num">0.0</div><div class="stat__label">logit difference from the original model at step 0, since all gates start at zero (any $N$)</div></div>
+  <div class="stat"><div class="stat__num">&lt;0.1%</div><div class="stat__label">extra parameters (rank-64 gates)</div></div>
+  <div class="stat"><div class="stat__num">+12</div><div class="stat__label">effective layers per extra pass on GPT-OSS-20B</div></div>
+</div>
+
+<div class="layout">
+
+  <nav class="toc" aria-label="Contents">
+    <div class="toc__inner">
+      <p class="toc__label">Contents</p>
+      <ol>
+        <li><a href="#tldr">TL;DR</a></li>
+        <li><a href="#discuss">Discuss</a></li>
+        <li><a href="#motivation">1&ensp;Why a pure-RL loop retrofit</a></li>
+        <li><a href="#architecture">2&ensp;A loop that starts switched off</a>
+          <ol>
+            <li><a href="#arch-zero-init">Gated message injection</a></li>
+            <li><a href="#arch-init">Initialization = N=1 at step 0</a></li>
+          </ol>
+        </li>
+        <li><a href="#results">3&ensp;Results</a></li>
+        <li><a href="#citation">Citation</a></li>
+      </ol>
+    </div>
+  </nav>
+
+  <article class="article">
+
+    <section id="tldr" class="tldr">
+      <div class="tldr__label">TL;DR</div>
+      <p>Looped transformers such as <em>Inkling-2 Mini</em> and <em>GLM-5.4</em> build recurrent depth in during pretraining. We ask a narrower question: <strong>can an off-the-shelf, non-looped pretrained MoE learn to loop through RLVR alone, with no SFT, no distillation, and no warm-start?</strong></p>
+      <p><strong>LoopZero</strong> adds a loop to an existing model and starts with it switched off. The middle layers run several times, and each pass can send information to the next through small gates in every layer. Here we use the simplest version: only the last state of the previous pass. All gates start at zero, so at step 0 the looped model gives exactly the same logits as the original. From there, <strong>RL alone</strong> decides how far to open the gates and what to send through them. Because both start from the same model, any gap to an <code>N=1</code> baseline trained with the same RL can be attributed to the loop. This makes for a clean comparison: no extra data, no warm-start, and no difference at step 0.</p>
+    </section>
+
+    <aside id="discuss" class="discuss" aria-label="Discuss">
+      <img class="discuss__qr" src="img/wechat-qr.png" alt="WeChat group QR code" width="108" height="108" loading="lazy" onerror="this.parentNode.classList.add('no-qr')">
+      <p>Questions, ideas, or your own looped-RL results are very welcome. Scan to join the WeChat group, or reach out on <a href="https://x.com/zhenzhangzz">X @zhenzhangzz</a>.</p>
+    </aside>
+
+    <!-- 1 -->
+    <h2 id="motivation"><span class="num">1</span>Why a pure-RL loop retrofit?</h2>
+    <p>Scaling test-time compute for reasoning models has mostly followed one axis: <strong>horizontal scaling</strong>, generating longer chains of thought in token space. A complementary axis is <strong>vertical scaling</strong>, or recurrent depth: running the middle layers of a transformer several times per token, so the model can compute more in latent space without adding weights.</p>
+    <aside class="sidenote">Effective depth = prelude + $N$ × core + coda. Inkling-2 Mini: $6 + 3 \times 12 + 6 = 48$.</aside>
+    <p>Models like <em>Inkling-2 Mini</em> (24 physical layers, 48 effective layers via 3 passes over a 12-layer core) and <em>GLM-5.4</em> show that recurrent depth can match much deeper non-looped models per parameter. But pretraining a looped model from scratch is expensive, and nearly every strong open-weight checkpoint today is a standard non-looped transformer. That leads to a direct question:</p>
+
+    <div class="aside aside--question">
+      <div class="aside__label">Research question</div>
+      <p>Can a non-looped pretrained model learn to use a loop from RL alone, and do better than the same model trained with the same RL but no loop?</p>
+    </div>
+
+    <p>Why <em>pure</em> RL, instead of first teaching the loop with SFT or distillation? Three reasons:</p>
+    <ul>
+      <li><strong>A likely higher ceiling.</strong> SFT and distillation teach the loop to imitate a fixed target. On-policy RL learns from the model's own samples, so what the loop can learn is not capped by a teacher.</li>
+      <li><strong>There is little to imitate.</strong> For your best model, good SFT data is hard to collect: there is often no stronger model to distill from, and no ground truth for what a loop should compute.</li>
+      <li><strong>Emergence from outcome reward.</strong> If the loop learns something useful from a correctness reward alone, that shows looping can emerge without ever being demonstrated.</li>
+    </ul>
+    <p>It also gives a <strong>clean comparison</strong>: the original model trained with the same RL is a natural, strong baseline. With a warm start, any later gain is mixed up with the extra supervision and the distribution shift it brings. Here, at update 0 the <code>N=1</code> baseline and the looped model produce the same distribution on every token, and both then get the same RL. Any divergence afterwards comes only from RL gradients flowing through the loop.</p>
+
+    <!-- 2 -->
+    <h2 id="architecture"><span class="num">2</span>A loop that starts switched off</h2>
+
+    <p>LoopZero makes three choices (Figure 1). We split the model into a prelude, a core, and a coda, as in <em>Inkling-2 Mini</em>. Every extra pass restarts the core from the prelude output. And the previous pass reaches the core only through gates that start at zero, so at step 0 the loop has no effect at all.</p>
+
+    <figure class="wide">
+      <div class="canvas">
+        <svg viewBox="0 0 920 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Prelude, recurrent core with N passes chained by messages through per-layer gates, and coda">
+<text class="mz-cap" x="428.0" y="22" text-anchor="middle">core · L6–L17 · same weights every pass</text>
+<circle class="mz-hollow" cx="14" cy="58.0" r="5"/>
+<path class="mz-ln" d="M20 58.0H40"/>
+<rect class="mz-box" x="40.5" y="40.5" width="120" height="35" rx="5"/>
+<text class="mz-t" x="58" y="62.0">prelude</text><text class="mz-m" x="142" y="62.0" text-anchor="end">L0–5</text>
+<path class="mz-ln" d="M160 58.0H236"/>
+<path class="mz-ln" d="M198 58.0V294.0"/>
+<path class="mz-ln" d="M198 150.0H236"/><circle cx="198" cy="150.0" r="2.4" fill="#cfcbc3"/>
+<path class="mz-ln" d="M198 294.0H236"/><circle cx="198" cy="294.0" r="2.4" fill="#cfcbc3"/>
+<text class="mz-m" x="190" y="88.0" text-anchor="end">h_pre</text>
+<rect class="mz-box" x="236.5" y="40.5" width="383" height="35" rx="5"/>
+<text class="mz-mi" x="250" y="62.0">pass 0</text>
+<text class="mz-m" x="606" y="62.0" text-anchor="end">KV slot 0</text>
+<rect class="mz-box" x="236.5" y="132.5" width="383" height="35" rx="5"/>
+<text class="mz-mi" x="250" y="154.0">pass 1</text>
+<text class="mz-m" x="606" y="154.0" text-anchor="end">KV slot 1</text>
+<text class="mz-cap" x="428.0" y="236" text-anchor="middle" style="font-size:16px">⋮</text>
+<rect class="mz-box" x="236.5" y="276.5" width="383" height="35" rx="5"/>
+<text class="mz-mi" x="250" y="298.0">pass N−1</text>
+<text class="mz-m" x="606" y="298.0" text-anchor="end">KV slot N−1</text>
+<path class="mz-acc" d="M624 58.0H644" style="stroke:#cfcbc3"/>
+<rect class="mz-pill" x="644" y="47.0" width="60" height="22" rx="11"/>
+<text class="mz-math" x="674.0" y="63.0" text-anchor="middle"><tspan style="font-size:15px">m</tspan><tspan dx="1" dy="-6" style="font-size:9.5px;font-style:normal">(0)</tspan></text>
+<path class="mz-ln" d="M674.0 69.0V106H252.0"/><path class="mz-acc lz-flow" pathLength="1" d="M674.0 69.0V106H252.0"/>
+<path class="mz-ln" d="M252.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M252.0 106V116"/><path class="mz-ln lz-low" d="M252.0 124V132" style="animation-delay:0ms"/><rect class="lz-pill" x="245.0" y="116" width="14" height="8" rx="4" style="animation-delay:0ms"/><circle class="lz-knob" cx="249.0" cy="120" r="2.7" style="animation-delay:0ms"/>
+<path class="mz-ln" d="M284.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M284.0 106V116"/><path class="mz-ln lz-low" d="M284.0 124V132" style="animation-delay:70ms"/><rect class="lz-pill" x="277.0" y="116" width="14" height="8" rx="4" style="animation-delay:70ms"/><circle class="lz-knob" cx="281.0" cy="120" r="2.7" style="animation-delay:70ms"/>
+<path class="mz-ln" d="M316.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M316.0 106V116"/><path class="mz-ln lz-low" d="M316.0 124V132" style="animation-delay:140ms"/><rect class="lz-pill" x="309.0" y="116" width="14" height="8" rx="4" style="animation-delay:140ms"/><circle class="lz-knob" cx="313.0" cy="120" r="2.7" style="animation-delay:140ms"/>
+<path class="mz-ln" d="M348.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M348.0 106V116"/><path class="mz-ln lz-low" d="M348.0 124V132" style="animation-delay:210ms"/><rect class="lz-pill" x="341.0" y="116" width="14" height="8" rx="4" style="animation-delay:210ms"/><circle class="lz-knob" cx="345.0" cy="120" r="2.7" style="animation-delay:210ms"/>
+<path class="mz-ln" d="M380.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M380.0 106V116"/><path class="mz-ln lz-low" d="M380.0 124V132" style="animation-delay:280ms"/><rect class="lz-pill" x="373.0" y="116" width="14" height="8" rx="4" style="animation-delay:280ms"/><circle class="lz-knob" cx="377.0" cy="120" r="2.7" style="animation-delay:280ms"/>
+<path class="mz-ln" d="M412.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M412.0 106V116"/><path class="mz-ln lz-low" d="M412.0 124V132" style="animation-delay:350ms"/><rect class="lz-pill" x="405.0" y="116" width="14" height="8" rx="4" style="animation-delay:350ms"/><circle class="lz-knob" cx="409.0" cy="120" r="2.7" style="animation-delay:350ms"/>
+<path class="mz-ln" d="M444.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M444.0 106V116"/><path class="mz-ln lz-low" d="M444.0 124V132" style="animation-delay:420ms"/><rect class="lz-pill" x="437.0" y="116" width="14" height="8" rx="4" style="animation-delay:420ms"/><circle class="lz-knob" cx="441.0" cy="120" r="2.7" style="animation-delay:420ms"/>
+<path class="mz-ln" d="M476.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M476.0 106V116"/><path class="mz-ln lz-low" d="M476.0 124V132" style="animation-delay:490ms"/><rect class="lz-pill" x="469.0" y="116" width="14" height="8" rx="4" style="animation-delay:490ms"/><circle class="lz-knob" cx="473.0" cy="120" r="2.7" style="animation-delay:490ms"/>
+<path class="mz-ln" d="M508.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M508.0 106V116"/><path class="mz-ln lz-low" d="M508.0 124V132" style="animation-delay:560ms"/><rect class="lz-pill" x="501.0" y="116" width="14" height="8" rx="4" style="animation-delay:560ms"/><circle class="lz-knob" cx="505.0" cy="120" r="2.7" style="animation-delay:560ms"/>
+<path class="mz-ln" d="M540.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M540.0 106V116"/><path class="mz-ln lz-low" d="M540.0 124V132" style="animation-delay:630ms"/><rect class="lz-pill" x="533.0" y="116" width="14" height="8" rx="4" style="animation-delay:630ms"/><circle class="lz-knob" cx="537.0" cy="120" r="2.7" style="animation-delay:630ms"/>
+<path class="mz-ln" d="M572.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M572.0 106V116"/><path class="mz-ln lz-low" d="M572.0 124V132" style="animation-delay:700ms"/><rect class="lz-pill" x="565.0" y="116" width="14" height="8" rx="4" style="animation-delay:700ms"/><circle class="lz-knob" cx="569.0" cy="120" r="2.7" style="animation-delay:700ms"/>
+<path class="mz-ln" d="M604.0 106V116"/><path class="mz-acc lz-drop" pathLength="1" d="M604.0 106V116"/><path class="mz-ln lz-low" d="M604.0 124V132" style="animation-delay:770ms"/><rect class="lz-pill" x="597.0" y="116" width="14" height="8" rx="4" style="animation-delay:770ms"/><circle class="lz-knob" cx="601.0" cy="120" r="2.7" style="animation-delay:770ms"/>
+<text class="mz-m" x="683.0" y="91.5">off at init; RL turns them on</text>
+<path class="mz-acc" d="M624 150.0H644" style="stroke:#cfcbc3"/>
+<rect class="mz-pill" x="644" y="139.0" width="60" height="22" rx="11"/>
+<text class="mz-math" x="674.0" y="155.0" text-anchor="middle"><tspan style="font-size:15px">m</tspan><tspan dx="1" dy="-6" style="font-size:9.5px;font-style:normal">(1)</tspan></text>
+<path class="mz-acc mz-dash" d="M674.0 161.0V217"/>
+<rect class="mz-pill" x="644" y="217" width="60" height="22" rx="11"/>
+<text class="mz-math" x="674.0" y="233" text-anchor="middle"><tspan style="font-size:15px">m</tspan><tspan dx="1" dy="-6" style="font-size:9.5px;font-style:normal">(N−2)</tspan></text>
+<path class="mz-ln" d="M674.0 239V250H252.0"/><path class="mz-acc lz-flow" pathLength="1" d="M674.0 239V250H252.0"/>
+<path class="mz-ln" d="M252.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M252.0 250V260"/><path class="mz-ln lz-low" d="M252.0 268V276" style="animation-delay:0ms"/><rect class="lz-pill" x="245.0" y="260" width="14" height="8" rx="4" style="animation-delay:0ms"/><circle class="lz-knob" cx="249.0" cy="264" r="2.7" style="animation-delay:0ms"/>
+<path class="mz-ln" d="M284.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M284.0 250V260"/><path class="mz-ln lz-low" d="M284.0 268V276" style="animation-delay:70ms"/><rect class="lz-pill" x="277.0" y="260" width="14" height="8" rx="4" style="animation-delay:70ms"/><circle class="lz-knob" cx="281.0" cy="264" r="2.7" style="animation-delay:70ms"/>
+<path class="mz-ln" d="M316.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M316.0 250V260"/><path class="mz-ln lz-low" d="M316.0 268V276" style="animation-delay:140ms"/><rect class="lz-pill" x="309.0" y="260" width="14" height="8" rx="4" style="animation-delay:140ms"/><circle class="lz-knob" cx="313.0" cy="264" r="2.7" style="animation-delay:140ms"/>
+<path class="mz-ln" d="M348.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M348.0 250V260"/><path class="mz-ln lz-low" d="M348.0 268V276" style="animation-delay:210ms"/><rect class="lz-pill" x="341.0" y="260" width="14" height="8" rx="4" style="animation-delay:210ms"/><circle class="lz-knob" cx="345.0" cy="264" r="2.7" style="animation-delay:210ms"/>
+<path class="mz-ln" d="M380.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M380.0 250V260"/><path class="mz-ln lz-low" d="M380.0 268V276" style="animation-delay:280ms"/><rect class="lz-pill" x="373.0" y="260" width="14" height="8" rx="4" style="animation-delay:280ms"/><circle class="lz-knob" cx="377.0" cy="264" r="2.7" style="animation-delay:280ms"/>
+<path class="mz-ln" d="M412.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M412.0 250V260"/><path class="mz-ln lz-low" d="M412.0 268V276" style="animation-delay:350ms"/><rect class="lz-pill" x="405.0" y="260" width="14" height="8" rx="4" style="animation-delay:350ms"/><circle class="lz-knob" cx="409.0" cy="264" r="2.7" style="animation-delay:350ms"/>
+<path class="mz-ln" d="M444.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M444.0 250V260"/><path class="mz-ln lz-low" d="M444.0 268V276" style="animation-delay:420ms"/><rect class="lz-pill" x="437.0" y="260" width="14" height="8" rx="4" style="animation-delay:420ms"/><circle class="lz-knob" cx="441.0" cy="264" r="2.7" style="animation-delay:420ms"/>
+<path class="mz-ln" d="M476.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M476.0 250V260"/><path class="mz-ln lz-low" d="M476.0 268V276" style="animation-delay:490ms"/><rect class="lz-pill" x="469.0" y="260" width="14" height="8" rx="4" style="animation-delay:490ms"/><circle class="lz-knob" cx="473.0" cy="264" r="2.7" style="animation-delay:490ms"/>
+<path class="mz-ln" d="M508.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M508.0 250V260"/><path class="mz-ln lz-low" d="M508.0 268V276" style="animation-delay:560ms"/><rect class="lz-pill" x="501.0" y="260" width="14" height="8" rx="4" style="animation-delay:560ms"/><circle class="lz-knob" cx="505.0" cy="264" r="2.7" style="animation-delay:560ms"/>
+<path class="mz-ln" d="M540.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M540.0 250V260"/><path class="mz-ln lz-low" d="M540.0 268V276" style="animation-delay:630ms"/><rect class="lz-pill" x="533.0" y="260" width="14" height="8" rx="4" style="animation-delay:630ms"/><circle class="lz-knob" cx="537.0" cy="264" r="2.7" style="animation-delay:630ms"/>
+<path class="mz-ln" d="M572.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M572.0 250V260"/><path class="mz-ln lz-low" d="M572.0 268V276" style="animation-delay:700ms"/><rect class="lz-pill" x="565.0" y="260" width="14" height="8" rx="4" style="animation-delay:700ms"/><circle class="lz-knob" cx="569.0" cy="264" r="2.7" style="animation-delay:700ms"/>
+<path class="mz-ln" d="M604.0 250V260"/><path class="mz-acc lz-drop" pathLength="1" d="M604.0 250V260"/><path class="mz-ln lz-low" d="M604.0 268V276" style="animation-delay:770ms"/><rect class="lz-pill" x="597.0" y="260" width="14" height="8" rx="4" style="animation-delay:770ms"/><circle class="lz-knob" cx="601.0" cy="264" r="2.7" style="animation-delay:770ms"/>
+<path class="mz-ln" d="M620 294.0H730"/>
+<rect class="mz-box" x="730.5" y="276.5" width="119" height="35" rx="5"/>
+<text class="mz-t" x="746" y="298.0">coda</text><text class="mz-m" x="834" y="298.0" text-anchor="end">L18–23</text>
+<path class="mz-ln" d="M850 294.0H886"/><circle class="mz-dot" cx="892" cy="294.0" r="5"/>
+<text class="mz-m" x="892" y="318.0" text-anchor="middle">logits</text>
+</svg>
+      </div>
+      <figcaption><b>Figure 1.</b> LoopZero with $N$ passes, shown for the 24-layer GPT-OSS-Swallow-20B with core <code>[6, 18)</code>. Every pass after the first restarts from the prelude output $h_{\text{pre}}$ and reads the message $m^{(p-1)}$ from the previous pass through a gate in every core layer, drawn as a switch. Only the last pass feeds the coda. At init every switch is off (gate = 0), so every pass computes the same thing as pass 0 and the output equals that of the original model. RL then turns the switches on.</figcaption>
+    </figure>
+
+    <p>The three regions in Figure 1:</p>
+    <ul>
+      <li><strong>Prelude</strong> ($0 \le \ell &lt; c_{\text{start}}$) runs once.</li>
+      <li><strong>Core</strong> ($c_{\text{start}} \le \ell &lt; c_{\text{end}}$) runs $N$ times with the same weights, keeping a separate KV cache for each pass.</li>
+      <li><strong>Coda</strong> ($c_{\text{end}} \le \ell &lt; L$) runs once, on the output of the last pass.</li>
+    </ul>
+
+    <h3 id="arch-zero-init">Gated message injection</h3>
+
+    <p>The message from pass $p-1$ could carry more, for example states from its intermediate layers. Here we use the simplest version: the sum of the residual updates that the core layers added during pass $p-1$, $m^{(p-1)} = \operatorname{RMSNorm}\big(\sum_{\ell} \Delta h_\ell\big) \in \mathbb{R}^{T \times D}$ (written $m$ below). Each core layer reads $m$ through two small low-rank controllers, one before each sublayer (Figure 2a; rank $R = 64$, under 0.1% extra parameters):</p>
+    <ul>
+      <li><strong>Slot 0, <code>attn</code></strong>: applied just before <code>input_layernorm</code>, so it feeds Q, K, and V together.</li>
+      <li><strong>Slot 1, <code>mlp</code></strong>: applied just before <code>post_attention_layernorm</code>, so it feeds the MoE router and FFN.</li>
+    </ul>
+
+    <figure class="wide">
+      <div class="canvas">
+        <svg viewBox="0 0 920 272" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside a core layer, each sublayer reads its input through a gated controller; the controller mixes h and the message m with zero-initialized gates">
+<defs><marker id="f2-ar" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L6 3L0 6z" fill="#a9a59c"/></marker><marker id="f2-arb" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L6 3L0 6z" fill="#2f5bd3"/></marker></defs>
+<text class="mz-head" x="0" y="16">(A) INSIDE CORE LAYER ℓ</text>
+<text class="mz-mathk" x="0" y="211">x</text>
+<path class="mz-ln" d="M14 206H206M222 206H412M428 206H450" marker-end="url(#f2-ar)"/>
+<text class="mz-mathk" x="456" y="211">x</text><text class="mz-m" x="465" y="215">out</text>
+<text class="mz-cap" x="110" y="226">residual stream (unchanged)</text>
+<path class="mz-ln" d="M40 206V136H81" marker-end="url(#f2-ar)"/>
+<path class="mz-ln lz-low" d="M64 122V136" style="animation-delay:0ms"/><circle cx="64" cy="136" r="2.6" fill="#a9a59c"/><rect class="lz-pill" x="57" y="114" width="14" height="8" rx="4" style="animation-delay:0ms"/><circle class="lz-knob" cx="61" cy="118" r="2.7" style="animation-delay:0ms"/>
+<rect class="mz-box" x="82.5" y="118.5" width="97" height="35" rx="5"/>
+<text class="mz-m" x="131.0" y="133" text-anchor="middle">LN</text><text class="mz-t" x="131.0" y="148" text-anchor="middle">attention</text>
+<path class="mz-ln" d="M180 136H214V197" marker-end="url(#f2-ar)"/>
+<circle class="mz-hollow" cx="214" cy="206" r="8"/><path class="mz-ln" d="M210 206H218M214 202V210" style="stroke:var(--ink-3)"/>
+<text class="mz-m" x="64" y="170" text-anchor="middle">slot 0 · attn</text>
+<path class="mz-ln" d="M246 206V136H287" marker-end="url(#f2-ar)"/>
+<path class="mz-ln lz-low" d="M270 122V136" style="animation-delay:280ms"/><circle cx="270" cy="136" r="2.6" fill="#a9a59c"/><rect class="lz-pill" x="263" y="114" width="14" height="8" rx="4" style="animation-delay:280ms"/><circle class="lz-knob" cx="267" cy="118" r="2.7" style="animation-delay:280ms"/>
+<rect class="mz-box" x="288.5" y="118.5" width="97" height="35" rx="5"/>
+<text class="mz-m" x="337.0" y="133" text-anchor="middle">LN</text><text class="mz-t" x="337.0" y="148" text-anchor="middle">MoE</text>
+<path class="mz-ln" d="M386 136H420V197" marker-end="url(#f2-ar)"/>
+<circle class="mz-hollow" cx="420" cy="206" r="8"/><path class="mz-ln" d="M416 206H424M420 202V210" style="stroke:var(--ink-3)"/>
+<text class="mz-m" x="270" y="170" text-anchor="middle">slot 1 · mlp</text>
+<rect class="mz-pill" x="147" y="44" width="40" height="22" rx="11"/><text class="mz-math" x="167" y="59.5" text-anchor="middle">m</text>
+<path class="mz-ln" d="M167 66V92H64"/><path class="mz-acc lz-flow" pathLength="1" d="M167 66V92H64"/><path class="mz-ln" d="M167 92H270"/><path class="mz-acc lz-flow" pathLength="1" d="M167 92H270"/>
+<path class="mz-ln" d="M64 92V114"/><path class="mz-acc lz-drop" pathLength="1" d="M64 92V114"/>
+<path class="mz-ln" d="M270 92V114"/><path class="mz-acc lz-drop" pathLength="1" d="M270 92V114"/>
+<text class="mz-cap" x="0" y="262">Each switch is a controller gate: off at init, turned on by RL. It changes only what a sublayer reads.</text>
+<path d="M500 0V270" stroke="#e7e4de" stroke-width="1"/>
+<text class="mz-head" x="530" y="16">(B) ONE CONTROLLER · RANK 64</text>
+<rect class="mz-box" x="526.5" y="41.5" width="33" height="21" rx="10.5"/><text class="mz-math" x="543" y="56.5" text-anchor="middle" style="fill:var(--ink)">x</text>
+<rect class="mz-pill" x="526" y="209" width="34" height="22" rx="11"/><text class="mz-math" x="543" y="224.5" text-anchor="middle">m</text>
+<path class="mz-ln" d="M560 52H872V127" marker-end="url(#f2-ar)"/>
+<path class="mz-ln" d="M578 52V128H598" marker-end="url(#f2-ar)"/><circle cx="578" cy="52" r="2.4" fill="#a9a59c"/>
+<path class="mz-acc" d="M578 220V144H598" marker-end="url(#f2-arb)"/><circle cx="578" cy="220" r="2.4" fill="var(--accent)"/>
+<rect class="mz-box" x="598.5" y="116.5" width="91" height="39" rx="5"/>
+<text class="mz-mi" x="644.0" y="133" text-anchor="middle">W_down</text><text class="mz-m" x="644.0" y="148" text-anchor="middle">concat</text>
+<path class="mz-ln" d="M690 136H708V96H728" marker-end="url(#f2-ar)"/><path class="mz-ln" d="M708 136V176H728" marker-end="url(#f2-ar)"/><circle cx="708" cy="136" r="2.4" fill="#a9a59c"/>
+<text class="mz-mathk" x="700" y="130" text-anchor="end" style="font-size:12px">u</text>
+<rect class="mz-box" x="728.5" y="81.5" width="97" height="29" rx="5"/>
+<text class="mz-mi" x="738" y="100">W_forget<tspan class="mz-a"> = 0</tspan></text>
+<text class="mz-mathk" x="834" y="91" style="font-size:12px">g<tspan font-size="10" dy="4">f</tspan><tspan dy="-4"></tspan></text>
+<rect class="mz-box" x="728.5" y="161.5" width="97" height="29" rx="5"/>
+<text class="mz-mi" x="738" y="180">W_gain<tspan class="mz-a"> = 0</tspan></text>
+<text class="mz-mathk" x="834" y="171" style="font-size:12px">g<tspan font-size="10" dy="4">g</tspan><tspan dy="-4"></tspan></text>
+<path class="mz-ln" d="M826 96H846V132H863.9" marker-end="url(#f2-ar)"/>
+<path class="mz-ln" d="M826 176H846V140H863.9" marker-end="url(#f2-ar)"/>
+<path class="mz-acc" d="M560 220H728" marker-end="url(#f2-arb)"/>
+<rect class="mz-box" x="728.5" y="205.5" width="97" height="29" rx="5" style="stroke:#b3c4f1"/><text class="mz-mi" x="777.0" y="224" text-anchor="middle">× RMS(x)</text>
+<path class="mz-acc" d="M826 220H872V145" marker-end="url(#f2-arb)"/>
+<text class="mz-math" x="834" y="214" style="font-size:12px">m̃</text>
+<circle class="mz-hollow" cx="872" cy="136" r="9" style="stroke:var(--ink-3)"/>
+<text class="mz-m" x="886" y="140">out</text>
+<text class="mz-mathk" x="530" y="262">out = x(1 − g<tspan font-size="10" dy="4">f</tspan><tspan dy="-4"></tspan>) + m̃ g<tspan font-size="10" dy="4">g</tspan><tspan dy="-4"></tspan></text>
+</svg>
+      </div>
+      <figcaption><b>Figure 2.</b> (a) Each sublayer of a core layer reads its input through a controller, drawn as a switch that is off at init and turned on by RL; the residual stream itself is not changed. Both controllers read the same message $m$. (b) One controller: $x$ and $m$ set the gates through a shared rank-64 bottleneck, and the output mixes $x$ with the rescaled message $\tilde m$. Both gate matrices start at zero.</figcaption>
+    </figure>
+
+    <p>Each <code>LoopMessageController</code> (Figure 2b) first rescales $m$, which is already RMS-normalized, to the size of the local hidden state $x$, so the same setup works at every depth and in every model family ($\operatorname{sg}$ is stop-gradient):</p>
+    $$\tilde{m} = \operatorname{sg}\big[\operatorname{RMS}(x)\big]\cdot m$$
+    <p>It then computes a gain gate and a forget gate from a shared low-rank bottleneck over both inputs:</p>
+    $$u = \big[\operatorname{RMSNorm}(x);\, \operatorname{RMSNorm}(m)\big]\, W_{\text{down}}^\top \in \mathbb{R}^{T \times R}$$
+    <p>The two gates and the output are</p>
+    $$g_g = \tanh(u W_{\text{gain}}^\top), \qquad g_f = \tanh(u W_{\text{forget}}^\top)$$
+    $$\operatorname{Controller}(x, m) = x \odot (1 - g_f) + \tilde{m} \odot g_g$$
+    <p>The controller output is not written back to the residual stream; it only replaces what a sublayer reads. For the hidden state $x$ entering a core layer:</p>
+    $$x' = x + \operatorname{Attn}\big(\operatorname{LN}(\operatorname{Controller}_{\text{attn}}(x, m))\big)$$
+    $$x'' = x' + \operatorname{MoE}\big(\operatorname{LN}(\operatorname{Controller}_{\text{mlp}}(x', m))\big)$$
+    <p>Both slots read the same message $m$. Pass 0 has no message, so its layers run exactly as in the original model.</p>
+
+    <h3 id="arch-init">Initialization: identical to <code>N=1</code> at step 0</h3>
+    <p>$W_{\text{gain}}$ and $W_{\text{forget}}$ start at exactly zero. $W_{\text{down}}$ starts from a small random normal ($\sigma = 0.02$), so that $u \neq 0$ and both gates receive a nonzero gradient from the first RL step.</p>
+    <p>With both weight matrices at zero, $g_g = g_f = \tanh(0) = 0$ and the controller returns $x$ unchanged, exactly, in floating point. Every pass then computes the same thing as pass 0, and only the last pass feeds the coda, so the looped model gives the same output as the original <code>N=1</code> model.</p>
+
+    <!-- 3 -->
+    <h2 id="results"><span class="num">3</span>Results <span class="status-pill">in progress</span></h2>
+    <p>All runs use the same 4× B200 hardware and the same Miles FSDP2 + SGLang colocated RLVR stack (score centering <code>SC-128</code> + TIS, 16×16 rollout batch, <code>base_lr = 1e-6</code>, 48K max response), with pure RL and no SFT warm-start.</p>
+
+    <div class="pending">
+      <div class="pending__tag">5.1 · coming soon</div>
+      <h4>N=1 baseline vs. N=2 K=1 loop on Swallow-20B-SFT</h4>
+      <ul>
+        <li>Dual-AIME (AIME 24 + 25, avg@16) accuracy vs. update step.</li>
+        <li>Accuracy vs. cumulative B200 GPU-hours.</li>
+        <li>Token-length vs. accuracy frontier on training rollouts and on Dual-AIME, to separate per-step gains from longer chains of thought.</li>
+      </ul>
+    </div>
+    <div class="pending">
+      <div class="pending__tag">5.2 · coming soon</div>
+      <h4>Causal ablations: gate-zeroing, LoRA shortcut, query-bank collapse</h4>
+      <ul>
+        <li>Counterfactual gate-zeroing on trained <code>N=2</code> checkpoints.</li>
+        <li><code>N=1 SelfGate</code> vs. <code>N=2 PureGain</code> vs. <code>N=2 Gain+Forget</code>.</li>
+        <li>Gate magnitude against the Adam white-noise curve, and <code>gradcos_ema</code>.</li>
+      </ul>
+    </div>
+    <div class="pending">
+      <div class="pending__tag">5.3 · coming soon</div>
+      <h4>Cross-architecture: Gemma-4-26B-A4B Base</h4>
+      <ul>
+        <li>Pure RL from the base model on decontaminated <code>INTELLECT-3-RL</code> math, evaluated on BeyondAIME + AIME 26.</li>
+        <li><code>[6, 24)</code> Inkling-2-aligned loop: 30 physical → 48 effective layers at <code>N=2</code>.</li>
+      </ul>
+    </div>
+
+    <!-- End matter -->
+    <section class="endmatter">
+      <h2 id="acknowledgements">Acknowledgements</h2>
+      <p>Built on <a href="https://github.com/radixark/miles">Miles</a> and <a href="https://github.com/sgl-project/sglang">SGLang</a>, with architectural ideas from Thinking Machines Lab's <em>Inkling-2 Mini</em>. Compute was provided on NVIDIA B200 nodes at HiPerGator.</p>
+
+      <h2 id="reproducibility">Code</h2>
+      <p>All patches (HuggingFace Transformers, SGLang multi-pass virtual KV and the Triton controller, Miles FSDP2 multi-pass R3) are architecture-agnostic, support both <code>GptOssForCausalLM</code> and <code>Gemma4ForCausalLM</code>, and will be released with the final results.</p>
+
+      <h2 id="citation">Citation</h2>
+      <div class="bibtex">
+        <pre id="bibtex">@misc{zhang2026loopzero,
+  author       = {Zhen Zhang},
+  title        = {LoopZero: Teaching Non-Looped Transformers to Loop with Pure RL},
+  year         = {2026},
+  howpublished = {\url{https://namezhenzhang.github.io/blog/loopzero/}}
+}</pre>
+        <button class="copy-btn" type="button" onclick="copyBibtex(this)">Copy</button>
+      </div>
+    </section>
+
+  </article>
+</div>
+
+<footer class="site-footer">© 2026 Zhen Zhang</footer>
+
+<script src="js/figures.js"></script>
+<script>
+  function copyBibtex(btn) {
+    const text = document.getElementById('bibtex').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    });
+  }
+
+  // Highlight the current section in the table of contents
+  (function () {
+    const links = Array.from(document.querySelectorAll('.toc a'));
+    const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+    const targets = Array.from(map.keys()).map(id => document.getElementById(id)).filter(Boolean);
+    if (!('IntersectionObserver' in window) || !targets.length) return;
+    const visible = new Set();
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target));
+      let current = null;
+      for (const t of targets) { if (t.getBoundingClientRect().top < window.innerHeight * 0.35) current = t; }
+      links.forEach(a => a.classList.remove('is-active'));
+      if (current) map.get(current.id).classList.add('is-active');
+    }, { rootMargin: '0px 0px -60% 0px' });
+    targets.forEach(t => io.observe(t));
+  })();
+</script>
+
+</body>
+</html>
