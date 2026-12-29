@@ -30,32 +30,27 @@
     const TOG_FILL = '#e4ebfc', TOG_EDGE = '#c5d2f4';   // toggles use softer blues than the blocks
     const SUP = '⁰¹²³';
 
-    const W = 16, H = 30, G = 5, GG = 18, RX = 4;
+    const W = 16, H = 30, G = 8, GG = 20, RX = 4;
     const LX = 176;
     const preX = i => LX + i * (W + G);
     const coreX0 = preX(PRE - 1) + W + GG, coreX = i => coreX0 + i * (W + G);
     const tailX0 = coreX(CORE - 1) + W + GG, tailX = i => tailX0 + i * (W + G);
     const TAILW = CODA * (W + G) - G;
     const OUTX = tailX0 + TAILW + 34, VBW = OUTX + 24;
-    const YB = 34, Y0 = YB + H + 60, ROWH = H + 54;
+    const YB = 34, Y0 = YB + H + 60, ROWH = H + 92;
     const rowY = p => Y0 + p * ROWH;
 
     const toggle = document.getElementById('anim-toggle');
     const rlBtns = Array.from(document.querySelectorAll('[data-rl]'));
     const nBtns = Array.from(document.querySelectorAll('[data-loop-n]'));
     const STEP = 70;                                   // ms per layer column when the toggles flip
-    let pendingFlip = false, N = 3, trained = 0, playing = !reduceMotion, auto = true, timer = null, raf = null, seq = [], k = 0, R = {};
+    let pendingFlip = false, N = 2, trained = 0, playing = !reduceMotion, auto = true, timer = null, raf = null, seq = [], k = 0, R = {};
 
     const text = (x, y, s, o) => {
       const t = el('text', { x, y, 'text-anchor': o.anchor || 'start' }, svg);
       t.textContent = s;
       Object.assign(t.style, { fontSize: (o.size || 11) + 'px', fill: o.fill || INK3, fontWeight: o.weight || 400, letterSpacing: o.ls || '0', fontFamily: o.font || 'var(--sans)' });
       return t;
-    };
-    const mLabel = (t, p) => {               // m with a raised (p), set with tspans so it renders cleanly
-      t.style.fontFamily = 'var(--serif)';
-      const a = el('tspan', {}, t); a.textContent = 'm'; Object.assign(a.style, { fontStyle: 'italic', fontSize: '15px' });
-      const b = el('tspan', { dx: 1, dy: -6 }, t); b.textContent = `(${p})`; Object.assign(b.style, { fontSize: '9.5px' });
     };
     const line = (d, o) => el('path', Object.assign({ d, fill: 'none', stroke: LINE, 'stroke-width': 1.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, o || {}), svg);
     const cell = (x, y) => el('rect', { x: x + 0.5, y: y + 0.5, width: W - 1, height: H - 1, rx: RX, fill: '#fff', stroke: LINE, 'stroke-width': 1, style: 'transition: fill .3s ease, stroke .3s ease' }, svg);
@@ -65,7 +60,7 @@
     function build() {
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       svg.setAttribute('viewBox', `0 0 ${VBW} ${rowY(N - 1) + H + 26}`);
-      R = { rows: [], rails: [], stubs: [], gates: [], lows: [], gLbl: [], msgs: [], msgLinks: [], dots: [], lbl: [] };
+      R = { rows: [], rails: [], stubs: [], gates: [], lows: [], gLbl: [], msgs: [], halves: [], dots: [], lbl: [] };
 
       const cap = (x0, x1, s) => text((x0 + x1) / 2, YB - 12, s, { anchor: 'middle', size: 10.5 });
       cap(preX(0), preX(PRE - 1) + W, 'prelude');
@@ -93,23 +88,31 @@
         if (p > 0) el('circle', { cx: sx, cy: y + H / 2, r: 2.2, fill: LINE }, svg);
         R.rows[p] = row(coreX, CORE, y);
         if (p < N - 1) {
-          // m⁽ᵖ⁾: final state of this pass, shown only once the pass ends
-          const mx = tailX0 + 6, my = y + H / 2;
-          R.msgLinks[p] = line(`M${coreX(CORE - 1) + W + 4} ${my}H${mx}`, { opacity: 0, style: 'transition: opacity .3s' });
-          const g = el('g', { opacity: 0, style: 'transition: opacity .35s' }, svg);
-          el('rect', { x: mx, y: my - 11, width: 46, height: 22, rx: 11, fill: '#fff', 'stroke-width': 1.2 }, g);
-          const t = el('text', { x: mx + 23, y: my + 5, 'text-anchor': 'middle' }, g);
-          mLabel(t, p);
-          R.msgs[p] = g;
+          // every layer's hidden state can feed H (gray comb); this model reads two of them (blue)
+          const yb = y + H, yc = yb + 14, my = yb + 38, HALF = CORE / 2, PW = 40, PH = 22;
+          const xr = i => coreX(i) + W, xi = i => xr(i) + G / 2, ym = y + H / 2;   // outputs leave on the right of each layer
+          const xc = (coreX(0) + coreX(CORE - 1) + W) / 2;
+          line(`M${xi(0)} ${yc}H${xi(CORE - 1)}M${xc} ${yc}V${my - PH / 2}` + R.rows[p].map((_, i) => `M${xr(i)} ${ym}H${xi(i)}V${yc}`).join(''), { stroke: '#e3dfd8' });
+          R.halves = [HALF - 1, CORE - 1].map(i => ({
+            parts: [line(`M${xr(i)} ${ym}H${xi(i)}V${yc}H${xc}`, { stroke: '#e3dfd8', style: 'transition: stroke .3s' })]
+          }));
+          R.trunk = line(`M${xc} ${yc}V${my - PH / 2}`, { stroke: '#e3dfd8' });
+          const g = el('g', {}, svg);
+          el('rect', { x: xc - PW / 2, y: my - PH / 2, width: PW, height: PH, rx: PH / 2, fill: '#fff', stroke: LINE, 'stroke-width': 1.2, style: 'transition: stroke .3s' }, g);
+          const t = el('text', { x: xc, y: my + 5, 'text-anchor': 'middle' }, g);
+          t.textContent = 'H';
+          Object.assign(t.style, { fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: '15px', fill: INK3 });
+          R.msgs[p] = [g]; R.msgX = xc; R.msgY = my + PH / 2;
         } else {
           R.coda = row(tailX, CODA, y);
           R.tail = line(`M${tailX0 + TAILW + 6} ${y + H / 2}H${OUTX - 9}`);
           R.out = outDot(y);
         }
         if (p > 0) {
-          // rail from m⁽ᵖ⁻¹⁾ down to this row, then a stub into every core layer
-          const yr = y - 30, gy = y - 14, tc = gy - 4, pv = gy + 4, mx = tailX0 + 6 + 23;
-          R.rails[p] = line(`M${mx} ${rowY(p - 1) + H / 2 + 11}V${yr}H${coreX(0) + W / 2}`, { 'stroke-width': 1.3, style: 'transition: stroke .3s, opacity .3s' });
+          // shared rail from H down to this row, then a stub into every core layer
+          const yr = y - 30, gy = y - 14, tc = gy - 4, pv = gy + 4, xm = R.msgX;
+          R.rails[p] = line(`M${xm} ${R.msgY}V${yr}M${coreX(0) + W / 2} ${yr}H${coreX(CORE - 1) + W / 2}`, { 'stroke-width': 1.3, style: 'transition: stroke .3s, opacity .3s' });
+          R.railSegs = [`M${xm} ${R.msgY}V${yr}`, `M${xm} ${yr}H${coreX(0) + W / 2}`, `M${xm} ${yr}H${coreX(CORE - 1) + W / 2}`];
           // stub → gate → layer. At RL step 0 every gate is closed (= 0): nothing passes below it.
           R.stubs[p] = R.rows[p].map((_, i) => line(`M${coreX(i) + W / 2} ${yr}V${tc}`, { 'stroke-width': 1.3, style: 'transition: stroke .25s, opacity .25s' }));
           R.lows[p] = R.rows[p].map((_, i) => line(`M${coreX(i) + W / 2} ${pv}V${y}`, { 'stroke-width': 1.3, style: 'transition: opacity .25s' }));
@@ -122,7 +125,7 @@
             const knob = el('circle', { cx: x - 3, cy: gy, r: 2.7, fill: '#fff', 'stroke-width': 0.9, style: `transition: transform .4s cubic-bezier(.3,1.25,.6,1) ${delay}ms, stroke .3s; transform-box: view-box` }, svg);
             return { pill, knob, x, y: gy };
           });
-          R.gLbl[p] = text(mx + 8, (rowY(p - 1) + H / 2 + 11 + yr) / 2 + 4, '', { size: 10, font: 'var(--mono)' });
+          R.gLbl[p] = text(coreX(CORE - 1) + W + 12, gy + 4, '', { size: 10, font: 'var(--mono)' });
         }
       }
       R.dots.forEach(d => d && svg.appendChild(d));
@@ -141,9 +144,12 @@
       seq.push({ d: 160 });
       for (let p = 0; p < N; p++) {
         if (p > 0) seq.push({ fly: p, d: 760 });
-        for (let i = 0; i < CORE; i++) seq.push({ p, i, d: p === 0 ? 75 : 105 });
+        for (let i = 0; i < CORE; i++) {
+          seq.push({ p, i, d: p === 0 ? 75 : 105 });
+          if (p < N - 1 && (i + 1) % (CORE / 2) === 0) seq.push({ half: (i + 1) / (CORE / 2) - 1, d: 320 });   // this half's update is ready
+        }
         if (p === 0) { for (let i = 0; i < CODA; i++) seq.push({ bcoda: i, d: 40 }); seq.push({ bout: 1, d: 80 }); }
-        if (p < N - 1) seq.push({ msg: p, d: 380 });
+        if (p < N - 1) { seq.push({ trunk: 1, d: 130 }); seq.push({ msg: p, d: 380 }); }
       }
       for (let i = 0; i < CODA; i++) seq.push({ coda: i, d: 50 });
       seq.push({ out: 1, d: 350 });
@@ -161,8 +167,9 @@
       const on = trained === 1;
       [...R.bPre, ...R.bCore, ...R.bCoda, ...R.pre, ...R.coda, ...R.rows.flat()].forEach(c => paint(c, 0));
       [R.bOut, R.out].forEach(o => { o.setAttribute('fill', '#fff'); o.setAttribute('stroke', LINE); });
-      R.msgs.forEach(g => g && g.setAttribute('opacity', 0));
-      R.msgLinks.forEach(l => l && l.setAttribute('opacity', 0));
+      const lightMsg = blue => R.msgs.flat().forEach(g => { g.querySelector('rect').setAttribute('stroke', blue ? ACC : LINE); g.querySelector('text').style.fill = blue ? ACC : INK3; });
+      const lightHalf = (s, c) => R.halves[s].parts.forEach(w => w.setAttribute('stroke', c ? ACC : '#e3dfd8'));
+      R.trunk.setAttribute('stroke', '#e3dfd8'); lightMsg(false); lightHalf(0, false); lightHalf(1, false);
       for (let p = 1; p < N; p++) {
         R.rails[p].setAttribute('stroke', LINE); R.rails[p].removeAttribute('stroke-dasharray'); R.rails[p].style.opacity = 1;
         // same wiring at both stages: connected all the way; only the gate decides whether the signal gets through
@@ -177,7 +184,6 @@
         R.gLbl[p].style.fill = on ? ACC : INK3;
         R.lbl[p].style.fill = INK3;
       }
-      R.msgs.forEach(g => { if (!g) return; g.querySelector('rect').setAttribute('stroke', ACC); g.querySelector('text').style.fill = ACC; });
       R.lbl[0].style.fill = INK3;
       let shown = false;
       for (let s = 0; s <= upTo && s < seq.length; s++) {
@@ -195,7 +201,9 @@
         }
         else if (e.bcoda !== undefined) paint(R.bCoda[e.bcoda], st);
         else if (e.bout) { R.bOut.setAttribute('fill', INK); R.bOut.setAttribute('stroke', INK); }
-        else if (e.msg !== undefined) { R.msgs[e.msg].setAttribute('opacity', 1); R.msgLinks[e.msg].setAttribute('opacity', 1); }
+        else if (e.half !== undefined) lightHalf(e.half, true);
+        else if (e.trunk) R.trunk.setAttribute('stroke', ACC);
+        else if (e.msg !== undefined) lightMsg(true);
         else if (e.coda !== undefined) paint(R.coda[e.coda], st);
         else if (e.out) { const c = on ? ACC : INK; R.out.setAttribute('fill', c); R.out.setAttribute('stroke', c); }
         else if (e.cmp) shown = true;
@@ -227,11 +235,16 @@
     function fly(p, dur) {
       const path = R.rails[p];
       if (!path) return;
-      const flow = el('path', { d: path.getAttribute('d'), fill: 'none', stroke: ACC, 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: 'pointer-events: none' }, svg);
-      const L = path.getTotalLength();
-      flow.setAttribute('stroke-dasharray', `${L} ${L}`);
-      const a = flow.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: dur, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
-      a.onfinish = () => { path.setAttribute('stroke', ACC); flow.remove(); };
+      // trunk first, then both sides of the rail together
+      const t1 = dur * 0.18;
+      const flows = R.railSegs.map((d, n) => {
+        const f = el('path', { class: 'fx', d, fill: 'none', stroke: ACC, 'stroke-width': 1.3, style: 'pointer-events: none' }, svg);
+        const L = f.getTotalLength();
+        f.setAttribute('stroke-dasharray', `${L} ${L}`);
+        const a = f.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: n ? dur - t1 : t1, delay: n ? t1 : 0, easing: n ? 'cubic-bezier(.2,0,.25,1)' : 'linear', fill: 'both' });
+        return { f, a };
+      });
+      flows[1].a.onfinish = () => { path.setAttribute('stroke', ACC); flows.forEach(x => x.f.remove()); };
     }
 
     // a short wire fills downward (used for the stub into a toggle and the link into a layer)
@@ -247,7 +260,7 @@
       const g = R.gates[p] && R.gates[p][i];
       if (!g || reduceMotion) return;
       if (trained) {
-        const ring = el('circle', { cx: g.x, cy: g.y, r: 6, fill: 'none', stroke: BLUE, 'stroke-width': 0.9, opacity: 0, style: 'transform-box: fill-box; transform-origin: center; pointer-events: none' }, svg);
+        const ring = el('circle', { class: 'fx', cx: g.x, cy: g.y, r: 6, fill: 'none', stroke: BLUE, 'stroke-width': 0.9, opacity: 0, style: 'transform-box: fill-box; transform-origin: center; pointer-events: none' }, svg);
         const a = ring.animate([{ transform: 'scale(.8)', opacity: .35 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 520, delay, easing: 'cubic-bezier(.2,.7,.3,1)' });
         a.onfinish = () => ring.remove();
       } else {
@@ -271,6 +284,8 @@
       if (e.i !== undefined && e.p > 0) {
         if (e.i + 1 < CORE) feed(e.p, e.i + 1, 0);        // arrives (~95 ms) just before the next layer lights
       }
+      if (e.trunk) pour(R.trunk, 0, 120);
+      if (e.half !== undefined) R.halves[e.half].parts.forEach((w, i) => pour(w, 0, 260));
       if (e.fly) { fly(e.fly, e.d - 110); feed(e.fly, 0, e.d - 110); }   // rail, then the first layer's wire
       k += 1;
       if (k >= seq.length) { k = 0; if (auto) pendingFlip = true; }
@@ -279,6 +294,7 @@
     function syncRL() { rlBtns.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.rl === trained))); }
     function restart() {
       clearTimeout(timer); cancelAnimationFrame(raf);
+      svg.querySelectorAll('.fx').forEach(f => { f.getAnimations().forEach(a => a.cancel()); f.remove(); });   // drop anything half-drawn
       R.dots.forEach(d => d && d.setAttribute('opacity', 0));
       if (playing) tick(); else render(seq.length - 1);
     }
