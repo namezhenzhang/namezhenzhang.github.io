@@ -72,7 +72,7 @@ a:hover { text-decoration-color: var(--accent); }
 .wide { width: min(var(--wide), calc(100vw - 48px)); position: relative; left: 50%; transform: translateX(-50%); }
 
 /* ---------- Title block ---------- */
-.hero { max-width: var(--measure); margin: 0 auto; padding: 88px 0 40px; }
+.hero { max-width: calc(var(--measure) + 48px); margin: 0 auto; padding: 54px 24px 32px; }
 .eyebrow {
   font-family: var(--sans);
   font-size: 13px;
@@ -148,8 +148,8 @@ h1 {
 
 @media (min-width: 1240px) {
   .layout {
-    --toc-width: 210px;
-    --rail: calc(24px + var(--toc-width) + 32px);
+    --toc-width: 192px;
+    --rail: calc(20px + var(--toc-width) + 24px);
     max-width: calc(var(--wide) + 2 * var(--rail));
   }
   /* Reserve both side rails so figures stay centered and clear of the sticky TOC. */
@@ -403,12 +403,29 @@ td code { font-size: 12.5px; }
 .site-footer { max-width: var(--measure); margin: 72px auto 0; padding: 24px 0 56px; font-family: var(--sans); font-size: 13px; color: var(--ink-3); }
 
 @media (max-width: 720px) {
-  body { font-size: 17.5px; }
-  .hero { padding-top: 48px; }
-  .dek { font-size: 19px; }
-  h2 { font-size: 23px; margin-top: 60px; }
+  body { font-size: 16.5px; line-height: 1.65; }
+  .site-header__inner { padding: 14px 20px; }
+  .layout { padding: 0 20px; }
+  .hero { padding: 36px 20px 24px; }
+  h1 { font-size: 32px; }
+  .dek { font-size: 17.5px; margin-bottom: 24px; }
+  h2 { font-size: 22px; margin-top: 48px; }
   .site-nav { gap: 14px; }
-  figure .canvas { padding: 16px 12px; }
+  figure .canvas { padding: 14px 12px; }
+  figure svg, #loop-anim { min-width: 0 !important; }
+  #loop-anim { margin: 12px auto 6px; }
+  .dd-body { padding: 10px 14px 18px; }
+  .discuss-fab {
+    right: 14px; bottom: 16px;
+    width: 44px; height: 44px; padding: 0;
+    justify-content: center; gap: 0;
+  }
+  .discuss-fab > span:first-of-type { display: none; }
+  .discuss-fab .discuss-count {
+    position: absolute; top: -4px; right: -4px;
+    background: var(--accent); color: #fff;
+    font-size: 10px; line-height: 1; padding: 3px 5px; border-radius: 999px;
+  }
 }
 
 /* ================= Visual rhythm additions ================= */
