@@ -33,7 +33,7 @@
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
 
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
 
@@ -52,7 +52,7 @@
 <header class="hero">
   <p class="eyebrow"><span>Research note</span><span>December 2026</span><span>10 min read</span></p>
   <h1>LoopZero<span class="h1-sub">Teaching non-looped transformers to loop with pure RL</span></h1>
-  <p class="dek">LoopZero teaches a pretrained model to loop with <strong>reinforcement learning alone</strong>. Earlier looped models learn the loop through pretraining, mid-training, or SFT. We skip all of that: the loop starts switched off, so the model is exactly what it was, and RL is the only thing that teaches it how to use the loop.</p>
+  <p class="dek">What if a lower layer could use what a higher layer just worked out? LoopZero runs the middle layers twice. Its initial predictions stay the same. <strong>Reinforcement learning alone</strong> teaches it what to carry into the second pass.</p>
   <dl class="byline">
     <div><dt>Authors</dt><dd><a href="https://namezhenzhang.github.io"><svg class="meta-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Zhen Zhang</a> and Xin Eric Wang</dd></div>
     <div><dt>Affiliation</dt><dd><svg class="meta-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8 12 3l10 5v1H2zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg>UC Santa Barbara</dd></div>
@@ -60,7 +60,7 @@
   </dl>
   <aside id="discuss" class="discuss" aria-label="Discuss">
     <svg class="meta-icon brand" aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h6.3l5.2 7.4L20 2h2l-7.6 8.7L22.4 22h-6.3l-5.6-7.9L3.6 22h-2l8-9.2Zm3 1.6 12 16.8h2.4L7.5 3.6Z"/></svg>
-    <p>Join <a href="https://x.com/i/chat/group_join/g2138159469892927818/hRs83WGGJE">Looped Transformers Lab on X</a> to discuss architectures, compare training methods, and share experimental results.</p>
+    <p>Join <a href="https://x.com/i/chat/group_join/g2138159469892927818/hRs83WGGJE">Looped Transformers Lab on X</a> to share results and compare training methods.</p>
   </aside>
 </header>
 
@@ -75,14 +75,14 @@
     </div>
     <svg id="loop-anim" viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unrolled LoopZero forward pass with N passes over a shared core"></svg>
   </div>
-  <figcaption>Top: the original model. Bottom: LoopZero, whose core runs twice on the same weights. At RL step 0 every switch is off (gate = 0), so both give the same logits. RL then turns the switches on, and the hidden states $H$ of the first pass flow into the second.</figcaption>
+  <figcaption><b>Top:</b> the original model. <b>Bottom:</b> LoopZero reuses the same middle layers. Switch between <b>RL step 0</b> and <b>After RL</b> to see how the gates let information flow from the first pass to the second.</figcaption>
 </figure>
 
 <div class="stats wide">
-  <div class="stat"><div class="stat__num">+5.8</div><div class="stat__label">points over <code>N=1</code> at RL step 140</div></div>
-  <div class="stat"><div class="stat__num">2×</div><div class="stat__label">the core loops twice on the same weights</div></div>
-  <div class="stat"><div class="stat__num">~0.13%</div><div class="stat__label">extra parameters (the gates)</div></div>
-  <div class="stat"><div class="stat__num">0.0</div><div class="stat__label">logit difference from the original model at step 0</div></div>
+  <div class="stat"><div class="stat__num">+5.8</div><div class="stat__label">accuracy points at step 140 vs. one pass</div></div>
+  <div class="stat"><div class="stat__num">2×</div><div class="stat__label">core depth with shared weights</div></div>
+  <div class="stat"><div class="stat__num">~0.13%</div><div class="stat__label">extra parameters for controllers</div></div>
+  <div class="stat"><div class="stat__num">0.0</div><div class="stat__label">change in logits at initialization</div></div>
 </div>
 
 <div class="layout">
@@ -127,10 +127,9 @@
 
     <section id="tldr" class="tldr">
       <div class="tldr__label">TL;DR</div>
-      <p>Recent looped models learn their loop with large-scale training. <em>Inkling 2 Mini</em><a class="cite" href="#ref-1">[1]</a> has the loop from pretraining on, <em>GLM-5.4</em><a class="cite" href="#ref-2">[2]</a> adds it to a pretrained model in mid-training, and <em>MiMiMo</em><a class="cite" href="#ref-3">[3]</a> adds it with SFT. We ask a narrower question: <strong>can a non-looped pretrained model learn to loop through RL alone?</strong></p>
-      <p><strong>No additional pretraining. No mid-training. No SFT. Just RL.</strong></p>
-      <p><strong>LoopZero</strong> adds a loop to an existing model and starts with it switched off. The middle layers run twice. In the second pass, each layer can read what higher layers computed in the first, including for the tokens before it. Small gates in every core layer control what gets in. All gates start at zero, so at step 0 the looped model gives exactly the same logits as the original. From there, <strong>RL alone</strong> decides how far to open the gates and what to send through them. Because both start from the same model, an <code>N=1</code> baseline trained with the same RL is a clean comparison: no extra data, no warm-start, and no difference at step 0.</p>
-      <p>On a GPT-OSS 20B-A3.6B model, at RL step 140, <code>N=2</code> scores <strong>5.8 points</strong> higher than <code>N=1</code> (71.6% vs. 65.8%, mean <code>avg@32</code> across BeyondAIME and AIME 2026)—and stays ahead even when <code>N=1</code> trains to 1.4× more GPU-hours (step 300, 69.0%); <a href="#results">Section 3</a> shows both accuracy and compute.</p>
+      <p><strong>No extra pretraining, mid-training, or SFT.</strong> Earlier work introduced loops during pretraining<a class="cite" href="#ref-1">[1]</a>, mid-training<a class="cite" href="#ref-2">[2]</a>, or supervised fine-tuning<a class="cite" href="#ref-3">[3]</a>. We took GPT-OSS-Swallow-20B, added a second pass with its feedback gates closed, and trained both versions with the same math reward.</p>
+      <p><strong>At step 140, LoopZero scored 71.6% versus 65.8% for the original model.</strong> That’s a 5.8-point gain in mean <code>avg@32</code> across BeyondAIME and AIME 2026. The original model reached 69.0% at step 300.</p>
+      <p><strong>The trade-off is inference cost.</strong> At step 140, LoopZero used an estimated 193 TFLOPs per answer versus 110 for the baseline. It ran more layers per token and generated longer answers. <a href="#res-cost">Compare length and compute →</a></p>
     </section>
 
     <!-- 1 -->
@@ -162,8 +161,8 @@
 
     <div class="aside aside--question">
       <div class="aside__label">The loop in plain words</div>
-      <p>Take the middle layers of a trained model and <strong>run them twice</strong>. The first time, they work as usual, and we keep notes on what the higher layers found. The second time, before each layer reads its input, a small network called a <strong>controller</strong> lets it <strong>peek at those notes</strong>. So what the top of the stack figured out flows back to the bottom: that is the loop.</p>
-      <p>At the start, the peeking is switched off and the model behaves exactly as before. RL then learns how much to peek and what to use.</p>
+      <p><strong>Same starting point, two passes.</strong> The first pass runs the middle layers as usual and saves their updates. The second starts from the same input, but now a lower layer can use those updates before it computes attention.</p>
+      <p>A small network called a <strong>controller</strong> decides what to let through. Its gates start at zero, so adding the loop leaves the model’s initial predictions unchanged.</p>
     </div>
 
     <h3 id="arch-structure">Three design choices</h3>
@@ -306,7 +305,7 @@
 
     <p><strong>A LoopZero layer in general.</strong> Let $J$ be any set of layers exposed by pass 0, and collect their states at token $s$ into $H_s=\{h^{(0)}_{s,j}\}_{j\in J}$. At layer $\ell$ of pass 1, let $x_s$ be the input of token $s$. LoopZero keeps every original module of the layer and changes only what they read, through four controllers $f_{\ell,c}$:</p>
     <div class="eq-toggle" role="group" aria-label="Compare layers">
-      <button type="button" data-mode="orig">Original layer</button><button type="button" data-mode="loop" class="on">LoopZero layer</button>
+      <button type="button" data-mode="orig" aria-pressed="false">Original layer</button><button type="button" data-mode="loop" aria-pressed="true" class="on">LoopZero layer</button>
     </div>
     <div class="eq-steps eq-compare mode-loop">
       <div class="eq-diff">
@@ -951,9 +950,9 @@
       </div>
       <figcaption><b>Figure 5.</b> The loop opens during RL (<code>N=2</code>, from sampled training tokens). (a) How much the controllers change the input to Q, K, V, and the MoE in the second pass, as RMS relative to the original input. (b) Share of routing decisions (one token in one core layer) where the second pass picks a different set of four experts than the first. Bold: 5-step average; faint: every step. Both start at zero.</figcaption>
     </figure>
-    <p>By step 140, the controllers shift the inputs to Q, K, V, and the MoE by about 1.0% relative RMS (Figure 5a). Even this modest 1% input shift reaches the router: nearly 5% of routing decisions in the core pick a different set of experts in the second pass (Figure 5b). So the second pass is not just a repeat of the first, and a small, controlled gate opening suffices for a larger accuracy gain than faster gate updates.</p>
+    <p>By step 140, the controllers change the inputs to Q, K, V, and the MoE by about 1% in relative RMS (Figure 5a). The router chooses a different set of experts on the second pass in 4.1% of decisions, averaged over the last five steps (Figure 5b).</p>
     <h3 id="conclusion">Conclusion</h3>
-    <p><strong>RL alone can teach a non-looped pretrained model to use a loop.</strong> The gates start closed and open during training. At step 140, <code>N=2</code> scores 5.8 points higher than the same model trained without a loop (71.6% vs. 65.8%), stays ahead at equal response length and equal training compute (even outscoring <code>N=1</code> trained to 1.4× more GPU-hours), and uses about 193 TFLOPs per answer.</p>
+    <p><strong>In this experiment, RL alone taught a pretrained transformer to use a loop.</strong> LoopZero led by 5.8 points at step 140 and retained a lead at comparable training budgets. That advantage was less clear when we matched inference cost per answer.</p>
     <p>These runs leave three questions open:</p>
     <ul>
       <li><strong>Where does the gain come from?</strong> We built the loop so that a layer can read higher layers of earlier tokens. But it also lets a token read its own higher layers, makes the model deeper, and leads to longer answers. We have not yet separated these.</li>
@@ -1063,7 +1062,7 @@ document.querySelectorAll('.eq-toggle').forEach(function (g) {
   g.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var loop = b.dataset.mode === 'loop';
-    g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     box.classList.toggle('mode-loop', loop);
     box.classList.toggle('mode-orig', !loop);
   });
@@ -1081,7 +1080,7 @@ document.querySelectorAll('.eq-toggle').forEach(function (g) {
 </button>
 
 <div id="discuss-backdrop" class="discuss-backdrop" hidden></div>
-<aside id="discuss-drawer" class="discuss-drawer" aria-label="Discussion" aria-hidden="true">
+<aside id="discuss-drawer" class="discuss-drawer" aria-label="Discussion" aria-hidden="true" inert>
   <div class="ddraw-head">
     <div>
       <div class="ddraw-title">Discussion</div>
@@ -1147,12 +1146,16 @@ document.querySelectorAll('.eq-toggle').forEach(function (g) {
   function openDrawer() {
     loadGiscus();
     backdrop.hidden = false;
+    drawer.inert = false;
     drawer.classList.add('is-open');
     drawer.setAttribute('aria-hidden', 'false');
     fab.setAttribute('aria-expanded', 'true');
+    closeBtn.focus({preventScroll: true});
   }
 
   function closeDrawer() {
+    fab.focus({preventScroll: true});
+    drawer.inert = true;
     drawer.classList.remove('is-open');
     drawer.setAttribute('aria-hidden', 'true');
     fab.setAttribute('aria-expanded', 'false');
@@ -1247,13 +1250,16 @@ document.querySelectorAll('.eq-toggle').forEach(function (g) {
 </script>
 
 <!-- Figure lightbox & chart tooltip -->
-<div id="fig-lightbox" class="fig-lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure" hidden>
+<dialog id="fig-lightbox" class="fig-lightbox" aria-label="Enlarged figure">
   <div class="fig-lb-card">
-    <button type="button" id="fig-lb-close" class="fig-lb-close" aria-label="Close enlarged figure">✕</button>
+    <div class="fig-lb-controls">
+      <button type="button" id="fig-lb-zoom" aria-pressed="false">Zoom in</button>
+      <button type="button" id="fig-lb-close" class="fig-lb-close" aria-label="Close enlarged figure">✕</button>
+    </div>
     <div id="fig-lb-stage" class="fig-lb-stage"></div>
     <div id="fig-lb-cap" class="fig-lb-cap"></div>
   </div>
-</div>
+</dialog>
 <div id="chart-tip" class="chart-tip" hidden></div>
 <script>
 (function () {
@@ -1262,6 +1268,16 @@ document.querySelectorAll('.eq-toggle').forEach(function (g) {
   var lbCap = document.getElementById('fig-lb-cap');
   var lbClose = document.getElementById('fig-lb-close');
   var tip = document.getElementById('chart-tip');
+  var zoom = document.getElementById('fig-lb-zoom');
+  function setZoom(on) {
+    lbStage.classList.toggle('is-magnified', on);
+    zoom.textContent = on ? 'Fit to width' : 'Zoom in';
+    zoom.setAttribute('aria-pressed', String(on));
+    lbStage.scrollLeft = 0;
+  }
+  zoom.addEventListener('click', function () {
+    setZoom(!lbStage.classList.contains('is-magnified'));
+  });
 
   // Make all figure canvases & depth-compare panels clickable to zoom
   var targets = document.querySelectorAll('figure .canvas, figure.depth-compare .depth-panels');
@@ -1270,6 +1286,13 @@ document.querySelectorAll('.eq-toggle').forEach(function (g) {
     box.classList.add('is-zoomable');
     if (!box.hasAttribute('title')) box.setAttribute('title', 'Click to enlarge');
     (function (el) {
+      el.tabIndex = 0;
+      el.setAttribute('aria-haspopup', 'dialog');
+      el.addEventListener('keydown', function (e) {
+        if (e.target !== el || !['Enter', ' '].includes(e.key)) return;
+        e.preventDefault();
+        el.click();
+      });
       el.addEventListener('click', function (e) {
         if (e.target.closest('button, a, .hero-fig__bar')) return;
         var fig = el.closest('figure');
@@ -1278,6 +1301,8 @@ document.querySelectorAll('.eq-toggle').forEach(function (g) {
         var clone = el.cloneNode(true);
         clone.classList.remove('is-zoomable');
         clone.removeAttribute('title');
+        clone.removeAttribute('tabindex');
+        clone.removeAttribute('aria-haspopup');
         // Remove hero control bar in zoomed copy if present
         var bar = clone.querySelector('.hero-fig__bar');
         if (bar) bar.remove();
@@ -1301,24 +1326,25 @@ document.querySelectorAll('.eq-toggle').forEach(function (g) {
         var cap = fig.querySelector('figcaption');
         lbCap.innerHTML = cap ? cap.innerHTML : '';
         lbCap.hidden = !cap;
-        lb.hidden = false;
+        setZoom(false);
+        tip.hidden = true;
+        lb.appendChild(tip);
+        lb.showModal();
+        lbStage.parentElement.scrollTop = 0;
         document.body.style.overflow = 'hidden';
       });
     })(box);
   }
 
-  function closeLb() {
-    lb.hidden = true;
-    lbStage.innerHTML = '';
+  lb.addEventListener('close', function () {
+    lbStage.replaceChildren();
     document.body.style.overflow = '';
     tip.hidden = true;
-  }
-  lbClose.addEventListener('click', closeLb);
-  lb.addEventListener('click', function (e) {
-    if (e.target === lb) closeLb();
+    document.body.appendChild(tip);
   });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !lb.hidden) closeLb();
+  lbClose.addEventListener('click', function () { lb.close(); });
+  lb.addEventListener('click', function (e) {
+    if (e.target === lb) lb.close();
   });
 
   // Instant hover tooltip for data points (both inline and inside lightbox)
