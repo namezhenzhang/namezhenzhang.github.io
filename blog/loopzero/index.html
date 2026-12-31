@@ -373,7 +373,7 @@
           <span class="dd-btn"><span class="dd-open-lbl">Expand analysis ↓</span><span class="dd-close-lbl">Hide analysis ↑</span></span>
         </div>
         <div class="dd-title">Why does per-token looping work across the whole sequence?</div>
-        <p class="dd-teaser">Each controller only reads its own token—yet mixing higher layers into $k_s$ and $v_s$ lets later tokens attend to them for free, acting like a factorized form of cross-depth attention. Open for the 3-way comparison, trade-off table, and math derivation.</p>
+        <p class="dd-teaser">A token can decide what to share across depths before it knows who will read it. We compare three attention mechanisms and separate three design choices: what to read, how to select it, and how to project it.</p>
       </summary>
       <div class="dd-body">
     <h3 id="arch-path">How feedback crosses tokens</h3>
@@ -431,43 +431,75 @@
         <thead><tr><th>Attention</th><th>Reads higher layers?</th><th>Who picks the depth?</th><th>Keys per position</th></tr></thead>
         <tbody>
           <tr><td>Standard attention</td><td>No (local layer only)</td><td>—</td><td>$1$</td></tr>
-          <tr><td>Cross-depth attention</td><td>Yes, directly</td><td>Each query $q_t$ (read-time)</td><td>$|J|+1$</td></tr>
+          <tr><td>Cross-depth attention</td><td>Yes, directly</td><td>Token $t$ via its queries (read-time)</td><td>$|J|+1$</td></tr>
           <tr style="background:#eef2fc"><td><strong>LoopZero</strong></td><td><strong>Yes, via $k_s, v_s$</strong></td><td><strong>Token $s$ via $f$ (write-time)</strong></td><td><strong>$1$</strong></td></tr>
         </tbody>
       </table>
     </div>
 
-    <h3 id="arch-factor">When is mixing equivalent?</h3>
-    <p>When can we mix depths first without changing the answer? In cross-depth attention, the query chooses both <em>which position</em> and <em>which depth</em> jointly. If every query agrees on the relative weights of the depths at a given token, we can mix those depths once at write-time and run ordinary attention across positions. LoopZero makes this factorization explicit—trading query-dependent depth selection for a single key and value per position.</p>
+    <h3 id="arch-factor">Separating depth selection from sequence attention</h3>
+    <p>In cross-depth attention, the reader decides both <em>which token</em> and <em>which depth</em> to read. What changes if we let the source token make the second decision?</p>
     <div class="dd-deriv">
-    <p><strong>1. Standard attention.</strong> Take one head at a fixed layer. Let $s$ range over positions visible to $t$ and let $x_s$ be the local input. We omit scaling, normalization, biases, and positional encoding throughout.</p>
+    <p><strong>1. Standard self-attention.</strong> Fix one head at layer $i$. Token $t$ forms a query from its local input $x_t$. Each visible token $s$ supplies a key and value from its input $x_s$ at the same layer. We omit scaling, normalization, projection biases, RoPE, and attention sinks.</p>
     $$\begin{aligned}
-    \alpha_{t,s} &= \operatorname{softmax}_s(q_t^{\mathsf{T}} W_K x_s),\\
+    q_t &= W_Q x_t,\quad k_s=W_K x_s,\quad v_s=W_V x_s,\\
+    \alpha_{t,s} &= \operatorname{softmax}_s\!\left((W_Q x_t)^\top(W_K x_s)\right),\\
     o_t &= \sum_s \alpha_{t,s} W_V x_s.
     \end{aligned}$$
-    <p><strong>2. Cross-depth attention.</strong> Let $u_{s,j}$ index the states in $(x_s,H_s)$, starting with $u_{s,0}=x_s$. Now each position–depth pair gets a weight:</p>
+    <p><strong>2. Cross-depth attention.</strong> Keep the original projections for the local input $u_{s,0}=x_s$. Give each additional source $u_{s,j}$ in $H_s$ its own Q, K, and V projections. The index $j=0$ denotes the original self-attention path, so $(W_{Q,0},W_{K,0},W_{V,0})=(W_Q,W_K,W_V)$.</p>
     $$\begin{aligned}
-    p_{t,s,j} &= \operatorname{softmax}_{s,j}(q_t^{\mathsf{T}} W_K u_{s,j}),\\
-    o_t^{\mathrm{cross}} &= \sum_s\sum_j p_{t,s,j}\,W_V u_{s,j}.
+    q_{t,j}&=W_{Q,j}x_t,\\
+    k_{s,j}&=W_{K,j}u_{s,j},\\
+    v_{s,j}&=W_{V,j}u_{s,j}.
+    \end{aligned}$$
+    <p>Every query starts from <strong>the same local input $x_t$</strong>. What changes with depth is how the reader projects it and which state supplies the key and value. One softmax lets all visible position–depth pairs compete:</p>
+    $$\begin{aligned}
+    S_{t,s,j}&=(W_{Q,j}x_t)^\top(W_{K,j}u_{s,j}),\\
+    p_{t,s,j}&=\operatorname{softmax}_{s,j}(S_{t,s,j}),\\
+    o_t^{\mathrm{cross}}&=\sum_s\sum_j p_{t,s,j}\,W_{V,j}u_{s,j}.
     \end{aligned}$$
     <p>Group the terms by position. Write $\alpha_{t,s}=\sum_j p_{t,s,j}$ for the total weight of position $s$, and $\beta_{t,s,j}=p_{t,s,j}/\alpha_{t,s}$ for the fraction assigned to depth $j$. Then, identically,</p>
-    $$o_t^{\mathrm{cross}}=\sum_s\alpha_{t,s}\,W_V\!\left(\sum_j\beta_{t,s,j}\,u_{s,j}\right)=\sum_s\sum_j\alpha_{t,s}\,W_V(\beta_{t,s,j}\,u_{s,j}).$$
-    <p><strong>3. When can we mix once?</strong> Whenever $\beta_{t,s,j}$ does not depend on the reading query $t$ (write $\beta_{s,j}$), the inner sum $\sum_j \beta_{s,j}\,u_{s,j}$ can be precomputed once at token $s$ and fed into ordinary 1D attention $\alpha_{t,s}=\operatorname{softmax}_s(q_t^{\mathsf{T}} k_s)$. Viewed in reverse, the resulting joint weight $p_{t,s,j}=\alpha_{t,s}\,\beta_{s,j}$ (for positive $\beta_{s,j}$ summing to one) is equivalent to a restricted cross-depth attention whose depths at $s$ share one key $k_s$ and differ only by a query-independent bias $\log\beta_{s,j}$:</p>
-    $$p_{t,s,j} = \underbrace{\alpha_{t,s}}_{\operatorname{softmax}_s(q_t^{\mathsf{T}} k_s)}\!\beta_{s,j} = \operatorname{softmax}_{s,j}\!\big(q_t^{\mathsf{T}} k_s+\log\beta_{s,j}\big).$$
-    <p><strong>4. LoopZero.</strong> Once its per-token gates are computed, each controller $f_c(x_s, H_s)$ is a channel-wise linear mix $\sum_j \beta^c_{s,j}\odot u_{s,j}$ whose weights depend only on token $s$ (the pass-0 weights sum to zero because $f$ reads differences rather than raw states; $q_t$ and $k_s$ are mixed the same way). Substituting $v_s = W_V f_v(x_s, H_s)$ into ordinary attention and pulling the sum out by linearity of $W_V$ gives:</p>
+    $$o_t^{\mathrm{cross}}=\sum_s\alpha_{t,s}\underbrace{\left(\sum_j\beta_{t,s,j}\,W_{V,j}u_{s,j}\right)}_{\text{value seen by reader }t}.$$
+    <p><strong>3. Let the source choose the depth.</strong> The values $v_{s,j}$ are already independent of the reader. Their <em>mixture</em> is not. We drop the reader index $t$ from the depth weights, but keep it in the sequence weights:</p>
+    $$\beta_{t,s,j}\;\longrightarrow\;\beta_{s,j},\qquad o_t=\sum_s\alpha_{t,s}v_s.$$
+    <p>This is a design choice, not an algebraic identity. Token $s$ can now prepare a single value before any later query arrives:</p>
+    $$\boxed{v_s=\sum_j
+    \underbrace{\beta_{s,j}}_{\text{select}}\,
+    \underbrace{W_{V,j}}_{\text{project}}\,
+    \underbrace{u_{s,j}}_{\text{read}}}$$
+    <p>This expression leaves three choices open:</p>
+    <ul>
+      <li><strong>What to read, $u_{s,j}$.</strong> Keep $u_{s,0}=x_s$. For $j&gt;0$, a source can be a full hidden state, the update from one layer, or the net update across a block. For example, $h_{s,17}^{(0)}-h_{s,11}^{(0)}$ isolates what layers 12–17 added rather than passing along everything already present at layer 11.</li>
+      <li><strong>How to select, $\beta_{s,j}$.</strong> The weights can be uniform, learned per depth, or computed from the local token and its first-pass states. A softmax over depth keeps them nonnegative and summing to one. The key constraint is that a later reader cannot change them.</li>
+      <li><strong>How to project, $W_{V,j}$.</strong> Reuse $W_V$, adapt it with a low-rank update $W_V+B_jA_j$, or learn a separate projection such as $B_jA_j$ for each block update. These are alternatives, not additional modules in the reported model.</li>
+    </ul>
+    <p><strong>Starting from the pretrained value.</strong> Set $W_{V,0}=W_V$ and $\beta_{s,0}=1$ at initialization. Each extra term must start at zero. We can close its gate, or, for an additive branch outside the softmax, zero its projection by setting $B_j=0$ and initializing $A_j$ randomly. Zeroing $B_j$ in $W_V+B_jA_j$ alone would still leave $W_V$ active.</p>
+    <p><strong>4. When is one key enough?</strong> Mixing values in advance does not by itself give us a single key that reproduces the original position scores. One exact special case uses a shared query $q_t=W_Qx_t$, one key $k_s$ per position and a depth bias $\log\beta_{s,j}$, where the fractions are positive and sum to one at each position:</p>
+    $$\begin{aligned}
+    p_{t,s,j}&=\operatorname{softmax}_{s,j}(q_t^\top k_s+\log\beta_{s,j})\\
+    &=\operatorname{softmax}_s(q_t^\top k_s)\,\beta_{s,j}.
+    \end{aligned}$$
+    <p><strong>5. How LoopZero instantiates this design.</strong> We read two block updates, mix their half-sum and half-difference with the local input, and reuse the pretrained projections. Instead of a scalar probability for each depth, the controller learns a signed coefficient for each channel. Expanding the updates back into the original states $u_{s,j}$ gives:</p>
+    $$\begin{aligned}
+    f_c(x_s,H_s)&=\sum_j \beta^c_{s,j}\odot u_{s,j},\\
+    q_t&=W_Q f_q(x_t,H_t),\\
+    k_s&=W_K f_k(x_s,H_s),\\
+    v_s&=W_V f_v(x_s,H_s).
+    \end{aligned}$$
+    <p>In the scalar formulation, each depth can have its own projection. Here, channel-wise mixing gives an effective projection $W_V\operatorname{diag}(\beta^v_{s,j})$ for each depth. The implementation applies $W_V$ just once, after mixing:</p>
     $$\boxed{\begin{aligned}
     \alpha_{t,s} &= \operatorname{softmax}_s(q_t^{\mathsf{T}} k_s),\\
-    o_t^{\mathrm{loop}} &= \sum_s \alpha_{t,s}\, v_s = \sum_s \alpha_{t,s}\, W_V\!\left(\sum_j \beta^v_{s,j}\odot u_{s,j}\right)\\
-    &= \sum_s\sum_j \underbrace{\alpha_{t,s}}_{\text{sequence}}\, W_V\!\left(\underbrace{\beta^v_{s,j}}_{\text{depth}}\odot u_{s,j}\right).
+    o_t^{\mathrm{loop}} &= \sum_s \alpha_{t,s}\, v_s \\
+    &= \sum_s \underbrace{\alpha_{t,s}}_{\text{sequence}}\, W_V\!\left(\sum_j \underbrace{\beta^v_{s,j}}_{\text{depth}}\odot u_{s,j}\right).
     \end{aligned}}$$
     <p>Unlike probability weights, $\beta^v_{s,j}$ are signed vectors—so this is an expansion of LoopZero, not an assertion that it reproduces unrestricted cross-depth attention. Putting all three side by side:</p>
     <div class="table-wrap">
       <table class="init-table">
         <thead><tr><th>Attention</th><th>Output $o_t$</th><th>How weights are formed</th></tr></thead>
         <tbody>
-          <tr><td>Standard</td><td>$\sum_s \alpha_{t,s}\,W_V x_s$</td><td>$\alpha_{t,s}=\operatorname{softmax}_s(q_t^{\mathsf{T}} W_K x_s)$</td></tr>
-          <tr><td>Cross-depth</td><td>$\sum_s \sum_j \alpha_{t,s}\,W_V(\beta_{t,s,j}\,u_{s,j})$</td><td>$p_{t,s,j}=\operatorname{softmax}_{s,j}(q_t^{\mathsf{T}} W_K u_{s,j})$<br>$\alpha_{t,s}=\sum_j p_{t,s,j}$<br>$\beta_{t,s,j}=p_{t,s,j}/\alpha_{t,s}$ (depends on $q_t$)</td></tr>
-          <tr style="background:#eef2fc"><td><strong>LoopZero</strong></td><td><strong>$\sum_s \sum_j \alpha_{t,s}\,W_V(\beta^v_{s,j}\odot u_{s,j})$</strong></td><td><strong>$\alpha_{t,s}=\operatorname{softmax}_s(q_t^{\mathsf{T}} k_s)$<br>$\beta^v_{s,j}$ independent of $q_t$</strong></td></tr>
+          <tr><td>Standard</td><td>$\sum_s \alpha_{t,s}\,W_V x_s$</td><td>$\alpha_{t,s}=\operatorname{softmax}_s((W_Q x_t)^\top W_K x_s)$</td></tr>
+          <tr><td>Cross-depth</td><td>$\sum_s \alpha_{t,s}\!\left(\sum_j \beta_{t,s,j}\,W_{V,j}u_{s,j}\right)$</td><td>$p_{t,s,j}=\operatorname{softmax}_{s,j}(q_{t,j}^\top k_{s,j})$<br>$\alpha_{t,s}=\sum_j p_{t,s,j}$<br>$\beta_{t,s,j}=p_{t,s,j}/\alpha_{t,s}$ (depends on $x_t$)</td></tr>
+          <tr style="background:#eef2fc"><td><strong>LoopZero</strong></td><td><strong>$\sum_s \alpha_{t,s}\,W_V\!\left(\sum_j \beta^v_{s,j}\odot u_{s,j}\right)$</strong></td><td><strong>$\alpha_{t,s}=\operatorname{softmax}_s(q_t^{\mathsf{T}} k_s)$<br>$\beta^v_{s,j}$ computed at $s$ before the read</strong></td></tr>
         </tbody>
       </table>
     </div>
