@@ -458,15 +458,15 @@
     p_{t,s,j}&=\operatorname{softmax}_{s,j}(S_{t,s,j}),\\
     o_t^{\mathrm{cross}}&=\sum_s\sum_j p_{t,s,j}\,W_{V,j}u_{s,j}.
     \end{aligned}$$
-    <p>Group the terms by position. Write $\alpha_{t,s}=\sum_j p_{t,s,j}$ for the total weight of position $s$, and $\beta_{t,s,j}=p_{t,s,j}/\alpha_{t,s}$ for the fraction assigned to depth $j$. Then, identically,</p>
-    $$o_t^{\mathrm{cross}}=\sum_s\alpha_{t,s}\underbrace{\left(\sum_j\beta_{t,s,j}\,W_{V,j}u_{s,j}\right)}_{\text{value seen by reader }t}.$$
+    <p>Group the terms by position. Write $\alpha_{t,s}=\sum_j p_{t,s,j}$ for the total weight of position $s$, and $\beta_{t,s,j}=p_{t,s,j}/\alpha_{t,s}$ for the fraction assigned to depth $j$. Since $\beta_{t,s,j}$ is a scalar and $W_{V,j}$ is linear, we can apply the weight before projection:</p>
+    $$o_t^{\mathrm{cross}}=\sum_s\alpha_{t,s}\underbrace{\left(\sum_j W_{V,j}(\beta_{t,s,j}u_{s,j})\right)}_{\text{value seen by reader }t}.$$
     <p><strong>3. Let the source choose the depth.</strong> The values $v_{s,j}$ are already independent of the reader. Their <em>mixture</em> is not. We drop the reader index $t$ from the depth weights, but keep it in the sequence weights:</p>
     $$\beta_{t,s,j}\;\longrightarrow\;\beta_{s,j},\qquad o_t=\sum_s\alpha_{t,s}v_s.$$
     <p>This is a design choice, not an algebraic identity. Token $s$ can now prepare a single value before any later query arrives:</p>
     $$\boxed{v_s=\sum_j
+    \underbrace{W_{V,j}}_{\text{project}}\!\left(
     \underbrace{\beta_{s,j}}_{\text{select}}\,
-    \underbrace{W_{V,j}}_{\text{project}}\,
-    \underbrace{u_{s,j}}_{\text{read}}}$$
+    \underbrace{u_{s,j}}_{\text{read}}\right)}$$
     <p>This expression leaves three choices open:</p>
     <ul>
       <li><strong>What to read, $u_{s,j}$.</strong> Keep $u_{s,0}=x_s$. For $j&gt;0$, a source can be a full hidden state, the update from one layer, or the net update across a block. For example, $h_{s,17}^{(0)}-h_{s,11}^{(0)}$ isolates what layers 12–17 added rather than passing along everything already present at layer 11.</li>
@@ -486,11 +486,11 @@
     k_s&=W_K f_k(x_s,H_s),\\
     v_s&=W_V f_v(x_s,H_s).
     \end{aligned}$$
-    <p>In the scalar formulation, each depth can have its own projection. Here, channel-wise mixing gives an effective projection $W_V\operatorname{diag}(\beta^v_{s,j})$ for each depth. By linearity, we can write $W_V$ inside the depth sum for comparison with cross-depth attention. In practice, we apply it once after mixing.</p>
+    <p>Cross-depth attention uses a scalar weight and a separate projection $W_{V,j}$ for each depth. LoopZero weights each input channel separately and shares $W_V$ across depths. We write $W_V$ inside the sum for comparison, but apply it just once after mixing.</p>
     $$\boxed{\begin{aligned}
     \alpha_{t,s} &= \operatorname{softmax}_s(q_t^{\mathsf{T}} k_s),\\
     o_t^{\mathrm{loop}} &= \sum_s \alpha_{t,s}\, v_s \\
-    &= \sum_s \underbrace{\alpha_{t,s}}_{\text{sequence}}\!\left(\sum_j W_V\!\left(\underbrace{\beta^v_{s,j}}_{\text{depth}}\odot u_{s,j}\right)\right).
+    &= \sum_s \underbrace{\alpha_{t,s}}_{\text{sequence}}\!\left(\sum_j W_V(\underbrace{\beta^v_{s,j}}_{\text{depth}}\odot u_{s,j})\right).
     \end{aligned}}$$
     <p>Unlike probability weights, $\beta^v_{s,j}$ are signed vectors—so this is an expansion of LoopZero, not an assertion that it reproduces unrestricted cross-depth attention. Putting all three side by side:</p>
     <div class="table-wrap">
@@ -498,8 +498,8 @@
         <thead><tr><th>Attention</th><th>Output $o_t$</th><th>How weights are formed</th></tr></thead>
         <tbody>
           <tr><td>Standard</td><td>$\sum_s \alpha_{t,s}\,W_V x_s$</td><td>$\alpha_{t,s}=\operatorname{softmax}_s((W_Q x_t)^\top W_K x_s)$</td></tr>
-          <tr><td>Cross-depth</td><td>$\sum_s \alpha_{t,s}\!\left(\sum_j \beta_{t,s,j}\,W_{V,j}u_{s,j}\right)$</td><td>$p_{t,s,j}=\operatorname{softmax}_{s,j}(q_{t,j}^\top k_{s,j})$<br>$\alpha_{t,s}=\sum_j p_{t,s,j}$<br>$\beta_{t,s,j}=p_{t,s,j}/\alpha_{t,s}$ (depends on $x_t$)</td></tr>
-          <tr style="background:#eef2fc"><td><strong>LoopZero</strong></td><td><strong>$\sum_s \alpha_{t,s}\!\left(\sum_j W_V\!\left(\beta^v_{s,j}\odot u_{s,j}\right)\right)$</strong></td><td><strong>$\alpha_{t,s}=\operatorname{softmax}_s(q_t^{\mathsf{T}} k_s)$<br>$\beta^v_{s,j}$ computed at $s$ before the read</strong></td></tr>
+          <tr><td>Cross-depth</td><td>$\sum_s \alpha_{t,s}\!\left(\sum_j W_{V,j}(\beta_{t,s,j}u_{s,j})\right)$</td><td>$p_{t,s,j}=\operatorname{softmax}_{s,j}(q_{t,j}^\top k_{s,j})$<br>$\alpha_{t,s}=\sum_j p_{t,s,j}$<br>$\beta_{t,s,j}=p_{t,s,j}/\alpha_{t,s}$ (depends on $x_t$)</td></tr>
+          <tr style="background:#eef2fc"><td><strong>LoopZero</strong></td><td><strong>$\sum_s \alpha_{t,s}\!\left(\sum_j W_V(\beta^v_{s,j}\odot u_{s,j})\right)$</strong></td><td><strong>$\alpha_{t,s}=\operatorname{softmax}_s(q_t^{\mathsf{T}} k_s)$<br>$\beta^v_{s,j}$ computed at $s$ before the read</strong></td></tr>
         </tbody>
       </table>
     </div>
